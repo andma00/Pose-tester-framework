@@ -1,6 +1,8 @@
 import random
 
 import deeplake
+import Frameworks.camera.Postprocessing as Postprocessing
+from Frameworks.camera import Constants, Preprocessing
 from Frameworks.camera.OtherBenchmark import OtherBenchmark
 
 #TODO Deeplake
@@ -16,10 +18,15 @@ print(ds.tensors.keys())
 #videoplayer.run_performance_benchmark(footage_path='Frameworks/footage/01-Home-LegsNotVisible.mkv')
 
 otherBenchmark = OtherBenchmark(
-    modelname='BlazePose',
-    modelpath='Frameworks/models/model_float32.tflite',
-    inputdimensions=[256, 256],
-    outputShape=[1, 195]
+    'BlazePose',
+    'Frameworks/models/blazepose_model_lite_float32.tflite',
+    [256, 256],
+    [1, 195],
+    Constants.BLAZEPOSE_EDGES,
+    Constants.LSP_EDGES,
+    Constants.BLAZEPOSE,
+    Constants.LSP,
+    Constants.LSP_DEVIATION
 )
 
 #for i in range(10):
@@ -27,8 +34,12 @@ otherBenchmark = OtherBenchmark(
 # rando = random.randrange(0, 1000)
 rando = 0
 image = ds.images[rando].numpy()
-keypoints = ds.keypoints[rando].numpy()
+groundtruth = ds.keypoints[rando].numpy()
 
-otherBenchmark.infer_image(image, keypoints)
+preds = otherBenchmark.predict(Preprocessing.preprocess_blazepose(image))
+keypoints= Postprocessing.blazepose(image,preds,[256,256])
+
+otherBenchmark.infer_image(image, groundtruth, keypoints)
+
 
 #otherBenchmark.infer_image(cv2.imread('image.jpg'))

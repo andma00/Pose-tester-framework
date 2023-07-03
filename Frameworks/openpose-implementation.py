@@ -2,7 +2,7 @@ from Frameworks.camera.Benchmark import Benchmark
 
 videoplayer = Benchmark(
     modelname='OpenPose',
-    modelpath='models/model.tflite',
+    modelpath='models/openpose_model.tflite',
     inputdimensions=[640, 640],
     outputShape=[1, 1000],
     transpose_shape=(0, 3, 1, 2)

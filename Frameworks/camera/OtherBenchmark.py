@@ -7,7 +7,8 @@ from Frameworks.camera import Constants
 
 
 class OtherBenchmark:
-    def __init__(self, modelname='', modelpath='', inputdimensions=None, outputShape=None, edgeDict=None):
+    def __init__(self, modelname, modelpath, inputdimensions, outputShape, modeledges, datasetedges, modelparse,
+                 datasetparse, deviationsigmas):
         self.ITERATIONS = 60
         self.modelname = modelname
         self.inputdimensions = inputdimensions
@@ -16,25 +17,20 @@ class OtherBenchmark:
         self.interpreter.allocate_tensors()
         self.outputShape = outputShape
         self.frameTimes = []
-        self.POSE_PAIRS = Constants.BLAZEPOSE_EDGES
-        # TODO this is only for blazepose
-        self.DATASET_PAIRS = Constants.LSP_EDGES
-        self.MODEL_PAIRS =  Constants.BLAZEPOSE_EDGES
-        # self.PARSE_MODEL = Constants.BLAZEPOSE
-        self.PARSE_DATASET = Constants.LSP
-
-        self.DEVIATION_SIGMAS = Constants.LSP_DEVIATION
+        self.MODEL_EDGES = modeledges
+        self.DATASET_EDGES = datasetedges
+        self.PARSE_MODEL = modelparse
+        self.PARSE_DATASET = datasetparse
+        self.DEVIATION_SIGMAS = deviationsigmas
 
     def get_preds(self, image):
-        input_image = tf.cast(image, dtype=tf.float32)
-        input_image /= 256.0
 
         # Setup input and output
         input_details = self.interpreter.get_input_details()
         output_details = self.interpreter.get_output_details()
 
         # Make predictions
-        self.interpreter.set_tensor(input_details[0]['index'], np.array(input_image))
+        self.interpreter.set_tensor(input_details[0]['index'], np.array(image))
         keypoints_with_scores = None
         self.interpreter.invoke()
         keypoints_with_scores = self.interpreter.get_tensor(output_details[0]['index'])
@@ -52,42 +48,24 @@ class OtherBenchmark:
         return result[newOrder]
 
 
-    def convert_preds_to_xy(self, preds, image):
 
-        width = image.shape[1]
-        height = image.shape[0]
-        kpts = []
-        # We get the predictions with the shape (1,195) and take each 5th and every 5th with offset of 1 value and pair
-        # the xy together in a kpts list
-        # BUG xy is very high ??
-        temp = preds[0]
+    def predict(self, image):
+        predictions = self.get_preds(image)
+        return predictions
 
-        for x, y in zip(temp[::5], temp[1::5]):
-            # print((x, y))
-            kpts.append(((x / 256.0) * width, (y / 256.0) * height))
-        return np.array(kpts)
-
-
-    def infer_image(self, image, groundtruth):
+    def infer_image(self, image, groundtruth, keypoints):
 
         image = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
-        img_resize = tf.image.resize_with_pad(np.expand_dims(image, axis=0),
-                                              self.inputdimensions[0],
-                                              self.inputdimensions[1]).numpy()
-        predictions = self.get_preds(img_resize)
         # compare AP for visibility
         # TODO convert keypoint coord space to image coord space
 
         groundtruth_normalized = groundtruth[:, :2].astype(float)
 
-        kpts = self.convert_preds_to_xy(predictions, image)
-
-        ordered_kpts = self.reorder(Constants.BLAZEPOSE, Constants.LSP, kpts)
+        ordered_kpts = self.reorder(self.PARSE_MODEL, self.PARSE_DATASET, keypoints)
 
         # get visibility from groundtruth
         visibility = groundtruth[:, 2]
         # print(f"After transform: {ordered_kpts}")
-
 
         groundtruth_normalized /= 1.75
 
@@ -110,11 +88,16 @@ class OtherBenchmark:
 
         # match length of groundtruth to predictions
 
+        self.drawKeypoints(amount_keypoints, groundtruth_normalized, image, ordered_kpts)
+
+        cv2.imshow('Inference Image', image)
+        cv2.waitKey(0)
+
+    def drawKeypoints(self, amount_keypoints, groundtruth_normalized, image, ordered_kpts):
         groundtruth_annotation = groundtruth_normalized.astype(int)
         predict_annotation = ordered_kpts.astype(int)
-
         for i in range(amount_keypoints):
-            truth_pair = self.DATASET_PAIRS[i]
+            truth_pair = self.DATASET_EDGES[i]
 
             if truth_pair[0] >= amount_keypoints or truth_pair[1] >= amount_keypoints:
                 print(f"Groundtruth keypoint pair omitted: {truth_pair}")
@@ -125,7 +108,7 @@ class OtherBenchmark:
                          (255, 0, 0),
                          thickness=1)
 
-            model_pair = self.DATASET_PAIRS[i]
+            model_pair = self.DATASET_EDGES[i]
 
             if model_pair[0] >= amount_keypoints or model_pair[1] >= amount_keypoints:
                 print(f"Predicted keypoint pair omitted: {model_pair}")
@@ -134,18 +117,6 @@ class OtherBenchmark:
                 # Prediction is green
                 cv2.line(image, predict_annotation[model_pair[0]], predict_annotation[model_pair[1]], (0, 255, 0),
                          thickness=1)
-
-        # for idx , point in enumerate(kpts):
-        #     cv2.circle(img_resize , point, 2 , (0 , 0 , 255) , 2)
-        #     cv2.putText(img_resize, "{}".format(idx), point, cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0 , 255 ,0), 1, lineType=cv2.LINE_AA)
-        # cv2.line(image, (x1, y1), (x2, y2), (0, 255, 0), thickness=line_thickness)
-
-        print(image.shape)
-        # cv2.imwrite('image.jpg', image)
-        # self.drawBoundingBox(image, groundtruth)
-
-        cv2.imshow('Inference Image', image)
-        cv2.waitKey(0)
 
     def run_benchmark(self, image):
         self.infer_image(image)
