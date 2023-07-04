@@ -25,6 +25,8 @@ class OtherBenchmark:
 
     def get_preds(self, image):
 
+        # cast to float32
+        image = tf.cast(image, dtype=tf.float32)
         # Setup input and output
         input_details = self.interpreter.get_input_details()
         output_details = self.interpreter.get_output_details()

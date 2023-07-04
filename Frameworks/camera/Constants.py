@@ -10,6 +10,10 @@ BLAZEPOSE_EDGES = [(0, 1), (0, 4), (1, 2), (2, 3), (3, 7), (4, 5), (5, 6), (6, 8
 MOVENET_EDGES = [(0, 1), (0, 2), (1, 3), (2, 4), (0, 5), (0, 6), (5, 7),
                  (7, 9), (6, 8), (8, 10), (5, 6), (5, 11), (6, 12),
                  (11, 12), (11, 13), (13, 15), (12, 14), (14, 16)]
+OPENPOSE_EDGES = {
+    (1, 2), (1, 5), (2, 3), (3, 4), (5, 6), (6, 7), (1, 8), (8, 9), (9, 10), (1, 11),
+    (11, 12), (12, 13), (1, 0), (0, 14), (14, 16), (0, 15), (15, 17), (2, 16), (5, 17)
+}
 
 LSP_EDGES = [(0, 1), (1, 2), (3, 4), (4, 5), (6, 7), (7, 8), (9, 10), (10, 11), (12, 13), (12, 2), (12, 3)]
 
@@ -151,4 +155,46 @@ POSENET = [
     'right_knee',
     'left_ankle',
     'right_ankle'
+]
+# open pose   :
+#     Nose = 0
+#     Neck = 1
+#     RShoulder = 2
+#     RElbow = 3
+#     RWrist = 4
+#     LShoulder = 5
+#     LElbow = 6
+#     LWrist = 7
+#     RHip = 8
+#     RKnee = 9
+#     RAnkle = 10
+#     LHip = 11
+#     LKnee = 12
+#     LAnkle = 13
+#     REye = 14
+#     LEye = 15
+#     REar = 16
+#     LEar = 17
+#     Background = 18
+
+OPENPOSE = [
+    'nose',
+    'neck',
+    'right_shoulder',
+    'right_elbow',
+    'right_wrist',
+    'left_shoulder',
+    'left_elbow',
+    'left_wrist',
+    'right_hip',
+    'right_knee',
+    'right_ankle',
+    'left_hip',
+    'left_knee',
+    'left_ankle',
+    'right_eye',
+    'left_eye',
+    'right_ear',
+    'left_ear',
+    'background'
 ]

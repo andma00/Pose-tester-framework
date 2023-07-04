@@ -1,4 +1,9 @@
 import numpy as np
+import math
+import itertools
+from collections import defaultdict
+
+from scipy.ndimage import maximum_filter
 
 
 def blazepose(image, preds, inputdimensions):
@@ -40,3 +45,79 @@ def movenet(image, preds, inputdimensions):
     else:
         keypoints_xy = np.zeros((0, 17, 2))
     return keypoints_xy
+
+
+def openpose(image, preds, inputdimensions):
+    # apply non maximum suppression to the heatmap :
+    heatmaps, pafs = preds[0, :, :, :19], preds[0, :, :, 19:]
+    heatmaps = heatmaps.numpy()
+    pafs = pafs.numpy()
+    return heatmaps, pafs
+    # line integral to get the score of the connection :
+
+
+
+
+def lineintegral(x1, y1, x2, y2, pafX, pafY):
+    # building the vectors
+    dx, dy = x2 - x1, y2 - y1
+    normVec = math.sqrt(dx ** 2 + dy ** 2)
+    vx, vy = dx / normVec, dy / normVec
+
+    # sampling
+    num_samples = 10
+    xs = np.arange(x1, x2, dx / num_samples).astype(np.int8)
+    ys = np.arange(y1, y2, dy / num_samples).astype(np.int8)
+
+    # evaluating on the field
+    pafXs = pafX[ys, xs]
+    pafYs = pafY[ys, xs]
+
+    # integral
+    score = sum(pafXs * vx + pafYs * vy) / num_samples
+    return score
+
+
+def merging(connections_by_human, human_conns_to_human_parts):
+    no_merge_cache = defaultdict(list)
+    empty_set = set()
+
+    while True:
+        is_merged = False
+
+        for h1, h2 in itertools.combinations(connections_by_human.keys(), 2):
+            for c1, c2 in itertools.product(connections_by_human[h1], connections_by_human[h2]):
+                # if two humans share a part (same part idx and coordinates), merge those humans
+                if set(c1['partCoordsAndIdx']) & set(c2['partCoordsAndIdx']) != empty_set:
+                    is_merged = True
+                    # extend human1 connections with human2 connections
+                    connections_by_human[h1].extend(connections_by_human[h2])
+                    connections_by_human.pop(h2)  # delete human2
+                    break
+
+        if not is_merged:  # if no more mergings are possible, then break
+            break
+
+    # describe humans as a set of parts, not as a set of connections
+    humans = [human_conns_to_human_parts(human_conns) for human_conns in connections_by_human.values()]
+    return humans
+
+
+# non maximum suppression :
+def nms(heatmap, window_size=3):
+    part_candidates = heatmap * (heatmap == maximum_filter(heatmap, footprint=np.ones((window_size, window_size))))
+    return part_candidates
+
+def assignment():
+    connection = []
+    used_idx1, used_idx2 = [], []
+    # sort possible connections by score, from maximum to minimum
+    for conn_candidate in sorted(connection_temp, key=lambda x: x['score'], reverse=True):
+        # check not connected
+        if conn_candidate['idx'][0] in used_idx1 or conn_candidate['idx'][1] in used_idx2:
+            continue
+        connection.append(conn_candidate)
+        used_idx1.append(conn_candidate['idx'][0])
+        used_idx2.append(conn_candidate['idx'][1])
+
+

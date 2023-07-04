@@ -50,7 +50,6 @@ class Benchmark:
             if ret:
                 # Reshape image
                 img = frame.copy()
-                # TODO do we actually need to manually set the input dimensions ?
                 img = tf.image.resize_with_pad(np.expand_dims(img, axis=0),
                                                self.inputdimensions[0],
                                                self.inputdimensions[1])
