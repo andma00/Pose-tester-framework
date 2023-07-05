@@ -46,6 +46,7 @@ class OtherBenchmark:
             if target[i] in source:
                 newOrder.append(source.index(target[i]))
         # reorder result according to newOrder
+        # remove all negative values in result :
         newOrder = np.array(newOrder)
         return result[newOrder]
 
@@ -54,6 +55,15 @@ class OtherBenchmark:
     def predict(self, image):
         predictions = self.get_preds(image)
         return predictions
+
+    def remove_negatives(self, keypoints):
+        newIndices = []
+        for i in range(len(keypoints)):
+            if keypoints[i][0] > 0:
+                newIndices.append(i)
+        return newIndices
+
+
 
     def infer_image(self, image, groundtruth, keypoints):
 
@@ -77,7 +87,17 @@ class OtherBenchmark:
         groundtruth_normalized = groundtruth_normalized[:amount_keypoints]
         visibility = visibility[:amount_keypoints]
 
-        oks = self.oks(groundtruth_normalized, ordered_kpts, visibility, image, self.DEVIATION_SIGMAS)
+        newindices = self.remove_negatives(ordered_kpts)
+        ordered_kpts = ordered_kpts[newindices]
+        groundtruth_normalized = groundtruth_normalized[newindices]
+        sigmas = np.array(self.DEVIATION_SIGMAS)
+        sigmas = sigmas[newindices]
+        visibility = visibility[newindices]
+
+        print(f"ordered keypoints: {ordered_kpts}")
+        print(f"groundtruth: {groundtruth_normalized}")
+
+        oks = self.oks(groundtruth_normalized, ordered_kpts, visibility, image, sigmas)
         # oks = self.oks_alt(groundtruth_normalized, ordered_kpts,self.DEVIATION_SIGMAS)
         # oks = self.oks(groundtruth_normalized, groundtruth_normalized, visibility, image, self.DEVIATION_SIGMAS)
         # x = groundtruth_normalized[:, 0]
@@ -90,7 +110,7 @@ class OtherBenchmark:
 
         # match length of groundtruth to predictions
 
-        self.drawKeypoints(amount_keypoints, groundtruth_normalized, image, ordered_kpts)
+        self.drawKeypoints(len(ordered_kpts), groundtruth_normalized, image, ordered_kpts)
 
         cv2.imshow('Inference Image', image)
         cv2.waitKey(0)

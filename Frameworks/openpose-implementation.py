@@ -2,12 +2,13 @@ import random
 
 import cv2
 import deeplake
+import numpy as np
 
 from Frameworks.camera import Postprocessing, Constants, Preprocessing, Openpose
 from Frameworks.camera.OtherBenchmark import OtherBenchmark
 
 # TODO Deeplake
-# ds = deeplake.load("hub://activeloop/lsp-test")
+ds = deeplake.load("hub://activeloop/lsp-test")
 # print(ds.tensors.keys())
 
 # videoplayer = Benchmark(
@@ -24,27 +25,34 @@ otherBenchmark = OtherBenchmark(
     'models/openpose_ildoonet.tflite',
     [368, 432],
     [1, 46, 54, 57],
-    Constants.MOVENET_EDGES,
+    Constants.OPENPOSE_EDGES,
     Constants.LSP_EDGES,
-    Constants.MOVENET,
+    Constants.OPENPOSE,
     Constants.LSP,
     Constants.LSP_DEVIATION
 )
 
 # for i in range(10):
 
-# rando = random.randrange(0, 1000)
-rando = 0
-#image = ds.images[rando].numpy()
-image = cv2.imread('footage/test_image3.jpg')
-groundtruth = None
-# groundtruth = ds.keypoints[rando].numpy()
+rando = random.randrange(0, 1000)
+# rando = 709
+print(f"chosen image: {rando}")
+image = ds.images[rando].numpy()
+# image = cv2.imread('footage/test_image4.png')
+#groundtruth = np.ones([14, 3])
+groundtruth = ds.keypoints[rando].numpy()
+
 processed = Preprocessing.preprocess_openpose(image)
 preds = otherBenchmark.predict(processed)
 processed = processed.reshape([1, 432, 368, 3])
 processed = processed * (2 / 255.0) - 1
-heatmaps, pafs = Postprocessing.openpose(processed,preds, [368, 432])
-keypoints = Openpose.estimate_pose(heatmaps, pafs)
+
+heatmaps, pafs = preds[0, :, :, :19], preds[0, :, :, 19:]
+heatmaps = heatmaps.numpy()
+pafs = pafs.numpy()
+
+humans = Openpose.estimate_pose(heatmaps, pafs)
+keypoints, visibility = Postprocessing.openpose(image, humans, [368, 432])
 
 otherBenchmark.infer_image(image, groundtruth, keypoints)
 

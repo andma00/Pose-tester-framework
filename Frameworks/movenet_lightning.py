@@ -38,7 +38,7 @@ image = ds.images[rando].numpy()
 groundtruth = ds.keypoints[rando].numpy()
 
 preds = otherBenchmark.predict(Preprocessing.preprocess_movenet(image))
-keypoints = Postprocessing.movenet(image, preds, [192, 192])
+keypoints, visibility = Postprocessing.movenet(image, preds, [192, 192])
 
 otherBenchmark.infer_image(image, groundtruth, keypoints)
 

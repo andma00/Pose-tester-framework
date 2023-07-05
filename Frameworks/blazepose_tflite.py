@@ -5,7 +5,7 @@ import Frameworks.camera.Postprocessing as Postprocessing
 from Frameworks.camera import Constants, Preprocessing
 from Frameworks.camera.OtherBenchmark import OtherBenchmark
 
-#TODO Deeplake
+# TODO Deeplake
 ds = deeplake.load("hub://activeloop/lsp-test")
 print(ds.tensors.keys())
 
@@ -15,7 +15,7 @@ print(ds.tensors.keys())
 #     inputdimensions=[256, 256],
 #     outputShape=[1, 195]
 # )
-#videoplayer.run_performance_benchmark(footage_path='Frameworks/footage/01-Home-LegsNotVisible.mkv')
+# videoplayer.run_performance_benchmark(footage_path='Frameworks/footage/01-Home-LegsNotVisible.mkv')
 
 otherBenchmark = OtherBenchmark(
     'BlazePose',
@@ -29,7 +29,7 @@ otherBenchmark = OtherBenchmark(
     Constants.LSP_DEVIATION
 )
 
-#for i in range(10):
+# for i in range(10):
 
 # rando = random.randrange(0, 1000)
 rando = 0
@@ -37,9 +37,8 @@ image = ds.images[rando].numpy()
 groundtruth = ds.keypoints[rando].numpy()
 
 preds = otherBenchmark.predict(Preprocessing.preprocess_blazepose(image))
-keypoints= Postprocessing.blazepose(image,preds,[256,256])
+keypoints, visibility = Postprocessing.blazepose(image, preds, [256, 256])
 
 otherBenchmark.infer_image(image, groundtruth, keypoints)
 
-
-#otherBenchmark.infer_image(cv2.imread('image.jpg'))
+# otherBenchmark.infer_image(cv2.imread('image.jpg'))

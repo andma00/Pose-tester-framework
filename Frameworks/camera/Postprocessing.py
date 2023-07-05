@@ -12,14 +12,18 @@ def blazepose(image, preds, inputdimensions):
     width = image.shape[1]
     height = image.shape[0]
     kpts = []
+    visibility = []
     # We get the predictions with the shape (1,195) and take each 5th and every 5th with offset of 1 value and pair
     # the xy together in a kpts list
     temp = preds[0]
 
-    for x, y in zip(temp[::5], temp[1::5]):
+    for x, y, visibility in zip(temp[::5], temp[1::5], temp[2::5]):
         # print((x, y))
         kpts.append(((x / 255) * width, ((y / 255) * height)))
-    return np.array(kpts)
+        visibility.append(visibility)
+
+    return np.array(kpts), np.array(visibility)
+
 
 
 def sigmoid(x):
@@ -28,6 +32,7 @@ def sigmoid(x):
 
 def movenet(image, preds, inputdimensions):
     keypoints_all = []
+    kpts_scores = []
     num_instances, _, _, _ = preds.shape
     for idx in range(num_instances):
         kpts_x = preds[0, idx, :, 1]
@@ -44,15 +49,33 @@ def movenet(image, preds, inputdimensions):
         keypoints_xy = np.concatenate(keypoints_all, axis=0)
     else:
         keypoints_xy = np.zeros((0, 17, 2))
-    return keypoints_xy
+    return keypoints_xy , kpts_scores
 
 
 def openpose(image, preds, inputdimensions):
     # apply non maximum suppression to the heatmap :
-    heatmaps, pafs = preds[0, :, :, :19], preds[0, :, :, 19:]
-    heatmaps = heatmaps.numpy()
-    pafs = pafs.numpy()
-    return heatmaps, pafs
+    img_copied = np.copy(image)
+    image_h, image_w = img_copied.shape[:2]
+    centers = {}
+    keypoints_xy = []
+    visibilities = []
+    for human in preds:
+        part_idxs = human.keys()
+
+        # draw point
+        for i in range(18):
+            if i not in part_idxs:
+                visibilities.append(0)
+                keypoints_xy.append((-1, -1))
+                continue
+            part_coord = human[i][1]
+            center = (part_coord[0] * image_w + 0.5, part_coord[1] * image_h + 0.5)
+            centers[i] = center
+            keypoints_xy.append(center)
+            visibilities.append(1)
+    # convert keypoints to numpy array of shape (17,2)
+    keypoints_xy = np.array(keypoints_xy)
+    return keypoints_xy , visibilities
     # line integral to get the score of the connection :
 
 

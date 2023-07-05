@@ -49,12 +49,12 @@ CocoColors = [[255, 0, 0], [255, 85, 0], [255, 170, 0], [255, 255, 0], [170, 255
               [0, 255, 85], [0, 255, 170], [0, 255, 255], [0, 170, 255], [0, 85, 255], [0, 0, 255], [85, 0, 255],
               [170, 0, 255], [255, 0, 255], [255, 0, 170], [255, 0, 85]]
 
-NMS_Threshold = 0.001
+NMS_Threshold = 0.0001
 InterMinAbove_Threshold = 6
 Inter_Threashold = 0.1
 Min_Subset_Cnt = 4
 Min_Subset_Score = 0.8
-Max_Human = 96
+Max_Human = 0
 
 
 def human_conns_to_human_parts(human_conns, heatMat):
@@ -231,6 +231,8 @@ def draw_humans(img, human_list):
     img_copied = np.copy(img)
     image_h, image_w = img_copied.shape[:2]
     centers = {}
+    human_list = [human for human in human_list if human['score'] > 0.05]
+    human_list = human_list[:Max_Human]
     for human in human_list:
         part_idxs = human.keys()
 
