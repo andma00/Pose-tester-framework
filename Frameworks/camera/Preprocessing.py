@@ -29,3 +29,12 @@ def preprocess_openpose(image):
                                      432).numpy()
     # image = tf.cast(image, tf.float32)
     return image
+
+
+def posenet(image):
+    image = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
+    image = tf.image.resize_with_pad(np.expand_dims(image, axis=0),
+                                     257,
+                                     257).numpy()
+    # image = tf.cast(image, tf.float32)
+    return image

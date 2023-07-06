@@ -39,18 +39,33 @@ class OtherBenchmark:
         keypoints_with_scores = tf.reshape(keypoints_with_scores, output_details[0]['shape'])
         return keypoints_with_scores
 
+    def get_preds_verbose(self, image):
+
+        # cast to float32
+        image = tf.cast(image, dtype=tf.float32)
+        # Setup input and output
+        input_details = self.interpreter.get_input_details()
+        output_details = self.interpreter.get_output_details()
+
+        # Make predictions
+        self.interpreter.set_tensor(input_details[0]['index'], np.array(image))
+        outputs = []
+        self.interpreter.invoke()
+        # get all tensors of output_details :
+        for i in range(len(output_details)):
+            temp = self.interpreter.get_tensor(output_details[i]['index'])
+            temp = tf.reshape(temp, output_details[i]['shape'])
+            outputs.append(temp)
+        return outputs
+
     def reorder(self, source, target, result):
 
         newOrder = []
         for i in range(len(target)):
             if target[i] in source:
                 newOrder.append(source.index(target[i]))
-        # reorder result according to newOrder
-        # remove all negative values in result :
         newOrder = np.array(newOrder)
         return result[newOrder]
-
-
 
     def predict(self, image):
         predictions = self.get_preds(image)
@@ -62,8 +77,6 @@ class OtherBenchmark:
             if keypoints[i][0] > 0:
                 newIndices.append(i)
         return newIndices
-
-
 
     def infer_image(self, image, groundtruth, keypoints):
 
@@ -189,7 +202,7 @@ class OtherBenchmark:
         heightAbs = y.max() - y.min()
         bbox = np.array([x.min(), y.min(), x.max(), y.max()]).astype(int)
         # draw bounding box around keypoints
-        #self.drawBoundingBox(image, bbox)
+        # self.drawBoundingBox(image, bbox)
 
         print(f"width : {widthAbs}")
         print(f"height : {heightAbs}")
@@ -199,7 +212,7 @@ class OtherBenchmark:
     def drawBoundingBox(self, image, bbox):
         cv2.rectangle(image, (bbox[0], bbox[1]), (bbox[2], bbox[3]), (0, 255, 255), thickness=1)
 
-    def oks_alt(self,gt,pt,deviation_sigmas):
+    def oks_alt(self, gt, pt, deviation_sigmas):
         """
          Calculate object keypoint similarity between ground truth keypoints and predicted keypoints.
          """
