@@ -37,4 +37,5 @@ def posenet(image):
                                      257,
                                      257).numpy()
     # image = tf.cast(image, tf.float32)
+    image = (image - 127.5) / 127.5
     return image
