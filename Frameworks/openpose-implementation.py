@@ -8,7 +8,6 @@ from Frameworks.camera import Postprocessing, Constants, Preprocessing, Openpose
 from Frameworks.camera.OtherBenchmark import OtherBenchmark
 
 # TODO Deeplake
-ds = deeplake.load("hub://activeloop/lsp-test")
 # print(ds.tensors.keys())
 
 # videoplayer = Benchmark(
@@ -34,25 +33,20 @@ otherBenchmark = OtherBenchmark(
 
 # for i in range(10):
 
-rando = random.randrange(0, 1000)
+#rando = random.randrange(0, 1000)
 # rando = 709
-print(f"chosen image: {rando}")
-image = ds.images[rando].numpy()
-# image = cv2.imread('footage/test_image4.png')
-#groundtruth = np.ones([14, 3])
-groundtruth = ds.keypoints[rando].numpy()
+#print(f"chosen image: {rando}")
+#ds = deeplake.load("hub://activeloop/lsp-test")
+#image = ds.images[rando].numpy()
+#groundtruth = ds.keypoints[rando].numpy()
 
-processed = Preprocessing.preprocess_openpose(image)
+image = cv2.imread('footage/test_image3.jpg')
+groundtruth = np.ones([14, 3])
+
+processed = Preprocessing.openpose(image)
 preds = otherBenchmark.predict(processed)
-processed = processed.reshape([1, 432, 368, 3])
-processed = processed * (2 / 255.0) - 1
 
-heatmaps, pafs = preds[0, :, :, :19], preds[0, :, :, 19:]
-heatmaps = heatmaps.numpy()
-pafs = pafs.numpy()
-
-humans = Openpose.estimate_pose(heatmaps, pafs)
-keypoints, visibility = Postprocessing.openpose(image, humans, [368, 432])
+keypoints, visibility = Postprocessing.openpose(image, preds, [368, 432])
 
 otherBenchmark.infer_image(image, groundtruth, keypoints)
 

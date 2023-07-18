@@ -125,8 +125,8 @@ class OtherBenchmark:
 
         self.drawKeypoints(len(ordered_kpts), groundtruth_normalized, image, ordered_kpts)
 
-        cv2.imshow('Inference Image', image)
-        cv2.waitKey(0)
+        cv2.imshow(f"Model:{self.modelname} ", image)
+        cv2.waitKey(10)
 
     def drawKeypoints(self, amount_keypoints, groundtruth_normalized, image, ordered_kpts):
         groundtruth_annotation = groundtruth_normalized.astype(int)

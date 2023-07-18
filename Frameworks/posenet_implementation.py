@@ -6,7 +6,6 @@ from Frameworks.camera import Constants, Preprocessing
 from Frameworks.camera.OtherBenchmark import OtherBenchmark
 import cv2
 
-ds = deeplake.load("hub://activeloop/lsp-test")
 otherBenchmark = OtherBenchmark('PoseNet',
                                 'models/posenet_mobilenet_v1_100_257x257_multi_kpt_stripped.tflite',
                                 [257, 257],
@@ -18,16 +17,16 @@ otherBenchmark = OtherBenchmark('PoseNet',
                                 Constants.LSP_DEVIATION
                                 )
 
-# rando = random.randrange(0, 1000)
-rando = 0
+ds = deeplake.load("hub://activeloop/lsp-test")
+rando = random.randrange(0, 1000)
+#rando = 0
 image = ds.images[rando].numpy()
 groundtruth = ds.keypoints[rando].numpy()
 
-# image = cv2.imread('footage/test_image4.png')
+#image = cv2.imread('footage/test_image3.jpg')
 #groundtruth = np.ones([14, 3])
 
 preds = otherBenchmark.get_preds_verbose(Preprocessing.posenet(image))
 keypoints, visibility = Postprocessing.posenet(preds[0],preds[1],image,8)
 
-image = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
 otherBenchmark.infer_image(image, groundtruth, keypoints)

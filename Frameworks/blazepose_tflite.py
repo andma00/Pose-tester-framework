@@ -31,12 +31,12 @@ otherBenchmark = OtherBenchmark(
 
 # for i in range(10):
 
-# rando = random.randrange(0, 1000)
-rando = 0
+rando = random.randrange(0, 1000)
+# rando = 0
 image = ds.images[rando].numpy()
 groundtruth = ds.keypoints[rando].numpy()
 
-preds = otherBenchmark.predict(Preprocessing.preprocess_blazepose(image))
+preds = otherBenchmark.predict(Preprocessing.blazepose(image))
 keypoints, visibility = Postprocessing.blazepose(image, preds, [256, 256])
 
 otherBenchmark.infer_image(image, groundtruth, keypoints)

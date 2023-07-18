@@ -32,12 +32,12 @@ otherBenchmark = OtherBenchmark(
 
 # for i in range(10):
 
-# rando = random.randrange(0, 1000)
-rando = 0
+rando = random.randrange(0, 1000)
+# rando = 0
 image = ds.images[rando].numpy()
 groundtruth = ds.keypoints[rando].numpy()
 
-preds = otherBenchmark.predict(Preprocessing.preprocess_movenet(image))
+preds = otherBenchmark.predict(Preprocessing.movenet(image))
 keypoints, visibility = Postprocessing.movenet(image, preds, [192, 192])
 
 otherBenchmark.infer_image(image, groundtruth, keypoints)

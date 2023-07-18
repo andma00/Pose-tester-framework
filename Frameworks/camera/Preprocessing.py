@@ -3,7 +3,7 @@ import tensorflow as tf
 import numpy as np
 
 
-def preprocess_blazepose(image):
+def blazepose(image):
     image = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
     image = tf.image.resize_with_pad(np.expand_dims(image, axis=0),
                                      256,
@@ -13,7 +13,7 @@ def preprocess_blazepose(image):
     return image
 
 
-def preprocess_movenet(image):
+def movenet(image):
     image = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
     image = tf.image.resize_with_pad(np.expand_dims(image, axis=0),
                                      192,
@@ -22,12 +22,13 @@ def preprocess_movenet(image):
     return image
 
 
-def preprocess_openpose(image):
+def openpose(image):
     image = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
     image = tf.image.resize_with_pad(np.expand_dims(image, axis=0),
                                      368,
                                      432).numpy()
     # image = tf.cast(image, tf.float32)
+    # image = image * (2 / 255.0) - 1
     return image
 
 
