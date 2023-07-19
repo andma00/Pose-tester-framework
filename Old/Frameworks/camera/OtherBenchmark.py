@@ -1,9 +1,6 @@
-import os
 import numpy as np
 import tensorflow as tf
 import cv2
-
-from Frameworks.camera import Constants
 
 
 class OtherBenchmark:
@@ -150,11 +147,12 @@ class OtherBenchmark:
             else:
                 # bgr
                 # Prediction is green
-                cv2.line(image, predict_annotation[model_pair[0]], predict_annotation[model_pair[1]], (0, 255, 0),
-                         thickness=1)
-                # annotate keypoints :
                 jointOrigin = predict_annotation[model_pair[0]]
                 jointTarget = predict_annotation[model_pair[1]]
+
+                cv2.line(image, jointOrigin, jointTarget, (0, 255, 0),
+                         thickness=1)
+                # annotate keypoints :
                 cv2.putText(image, f"{model_pair[0]}", jointOrigin, cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 255, 0), 1)
                 cv2.putText(image, f"{model_pair[1]}", jointTarget, cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 255, 0), 1)
                 print(f"joint origin {model_pair[0]} : {jointOrigin}")

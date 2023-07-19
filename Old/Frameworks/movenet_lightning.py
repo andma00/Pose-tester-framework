@@ -2,8 +2,8 @@ import random
 
 import deeplake
 
-from Frameworks.camera import Postprocessing, Constants, Preprocessing
-from Frameworks.camera.OtherBenchmark import OtherBenchmark
+from Old.Frameworks.camera import Postprocessing, Constants, Preprocessing
+from Old.Frameworks.camera.OtherBenchmark import OtherBenchmark
 
 # TODO Deeplake
 ds = deeplake.load("hub://activeloop/lsp-test")

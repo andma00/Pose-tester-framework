@@ -1,11 +1,8 @@
-import random
-
 import cv2
-import deeplake
 import numpy as np
 
-from Frameworks.camera import Postprocessing, Constants, Preprocessing, Openpose
-from Frameworks.camera.OtherBenchmark import OtherBenchmark
+from Old.Frameworks.camera import Postprocessing, Constants, Preprocessing
+from Old.Frameworks.camera.OtherBenchmark import OtherBenchmark
 
 # TODO Deeplake
 # print(ds.tensors.keys())

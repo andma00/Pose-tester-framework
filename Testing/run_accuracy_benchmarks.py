@@ -1,26 +1,24 @@
-import random
-
 import cv2
-import deeplake
 import numpy as np
-import Frameworks.camera.Postprocessing as Postprocessing
-from Frameworks.camera import Constants, Preprocessing
-from Frameworks.camera.OtherBenchmark import OtherBenchmark
+import Old.Frameworks.camera.Postprocessing as Postprocessing
+from Old.Frameworks.camera import Constants, Preprocessing
+from Old.Frameworks.camera.OtherBenchmark import OtherBenchmark
+from Testing.Mediapipe import Mediapipe
 
 DATASET_POINTS = Constants.LSP
 DATASET_EDGES = Constants.LSP_EDGES
 DATASET_DEVIATION = Constants.LSP_DEVIATION
 
 posenet = OtherBenchmark('PoseNet',
-                                'models/posenet_mobilenet_v1_100_257x257_multi_kpt_stripped.tflite',
-                                [257, 257],
-                                [1, 9, 17, 9],
-                                Constants.MOVENET_EDGES,
-                                DATASET_EDGES,
-                                Constants.POSENET,
-                                DATASET_POINTS,
-                                DATASET_DEVIATION
-                                )
+                         'models/posenet_mobilenet_v1_100_257x257_multi_kpt_stripped.tflite',
+                         [257, 257],
+                         [1, 9, 17, 9],
+                         Constants.MOVENET_EDGES,
+                         DATASET_EDGES,
+                         Constants.POSENET,
+                         DATASET_POINTS,
+                         DATASET_DEVIATION
+                         )
 openpose = OtherBenchmark(
     'OpenPose',
     'models/openpose_ildoonet.tflite',
@@ -57,7 +55,6 @@ blazepose = OtherBenchmark(
     DATASET_DEVIATION
 )
 
-
 # ds = deeplake.load("hub://activeloop/lsp-test")
 # rando = random.randrange(0, 1000)
 # rando = 0
@@ -65,7 +62,7 @@ blazepose = OtherBenchmark(
 # groundtruth = ds.keypoints[rando].numpy()
 
 # TODO this proves that the model output doesnt scale with width
-image = cv2.imread('footage/test_image2.jpg')
+image = cv2.imread('footage/test_image5.jpg')
 groundtruth = np.ones([14, 3])
 
 #
@@ -81,6 +78,9 @@ groundtruth = np.ones([14, 3])
 # keypoints, visibility = Postprocessing.movenet(image,preds,[192,192])
 # movenet.infer_image(image, groundtruth, keypoints)
 
-preds = blazepose.get_preds(Preprocessing.blazepose(image))
-keypoints, visibility = Postprocessing.blazepose(image,preds,[256,256])
+# preds = blazepose.get_preds(Preprocessing.blazepose(image))
+# keypoints, visibility = Postprocessing.blazepose(image, preds, [256, 256])
+# add medipipe here fail
+keypoints = Mediapipe.run(image)[:, :2]
 blazepose.infer_image(image, groundtruth, keypoints)
+# blazepose.infer_image(image, groundtruth, keypoints)

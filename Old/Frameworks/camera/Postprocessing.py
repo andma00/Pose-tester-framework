@@ -1,11 +1,6 @@
 import numpy as np
-import math
-import itertools
-from collections import defaultdict
 
-from scipy.ndimage import maximum_filter
-
-from Frameworks.camera import Openpose
+from Old.Frameworks.camera import Openpose
 
 
 def bounding_box(image, keypoints):

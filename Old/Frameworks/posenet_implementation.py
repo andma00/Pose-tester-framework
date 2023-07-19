@@ -1,10 +1,8 @@
 import random
 import deeplake
-import numpy as np
-import Frameworks.camera.Postprocessing as Postprocessing
-from Frameworks.camera import Constants, Preprocessing
-from Frameworks.camera.OtherBenchmark import OtherBenchmark
-import cv2
+import Old.Frameworks.camera.Postprocessing as Postprocessing
+from Old.Frameworks.camera import Constants, Preprocessing
+from Old.Frameworks.camera.OtherBenchmark import OtherBenchmark
 
 otherBenchmark = OtherBenchmark('PoseNet',
                                 'models/posenet_mobilenet_v1_100_257x257_multi_kpt_stripped.tflite',
@@ -27,6 +25,6 @@ groundtruth = ds.keypoints[rando].numpy()
 #groundtruth = np.ones([14, 3])
 
 preds = otherBenchmark.get_preds_verbose(Preprocessing.posenet(image))
-keypoints, visibility = Postprocessing.posenet(preds[0],preds[1],image,8)
+keypoints, visibility = Postprocessing.posenet(preds[0], preds[1], image, 8)
 
 otherBenchmark.infer_image(image, groundtruth, keypoints)
