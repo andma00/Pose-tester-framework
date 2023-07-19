@@ -57,28 +57,29 @@ blazepose = OtherBenchmark(
     DATASET_DEVIATION
 )
 
-#rando = 0
 
-#ds = deeplake.load("hub://activeloop/lsp-test")
-#rando = random.randrange(0, 1000)
-#image = ds.images[rando].numpy()
-#groundtruth = ds.keypoints[rando].numpy()
+# ds = deeplake.load("hub://activeloop/lsp-test")
+# rando = random.randrange(0, 1000)
+# rando = 0
+# image = ds.images[rando].numpy()
+# groundtruth = ds.keypoints[rando].numpy()
 
 # TODO this proves that the model output doesnt scale with width
-image = cv2.imread('footage/test_image5.jpg')
+image = cv2.imread('footage/test_image2.jpg')
 groundtruth = np.ones([14, 3])
 
-preds = posenet.get_preds_verbose(Preprocessing.posenet(image))
-keypoints, visibility = Postprocessing.posenet(preds[0],preds[1],image,8)
-posenet.infer_image(image, groundtruth, keypoints)
-
-preds = openpose.get_preds(Preprocessing.openpose(image))
-keypoints, visibility = Postprocessing.openpose(image,preds,[368,432])
-openpose.infer_image(image, groundtruth, keypoints)
-
-preds = movenet.get_preds(Preprocessing.movenet(image))
-keypoints, visibility = Postprocessing.movenet(image,preds,[192,192])
-movenet.infer_image(image, groundtruth, keypoints)
+#
+# preds = posenet.get_preds_verbose(Preprocessing.posenet(image))
+# keypoints, visibility = Postprocessing.posenet(preds[0],preds[1],image,8)
+# posenet.infer_image(image, groundtruth, keypoints)
+#
+# preds = openpose.get_preds(Preprocessing.openpose(image))
+# keypoints, visibility = Postprocessing.openpose(image,preds,[368,432])
+# openpose.infer_image(image, groundtruth, keypoints)
+#
+# preds = movenet.get_preds(Preprocessing.movenet(image))
+# keypoints, visibility = Postprocessing.movenet(image,preds,[192,192])
+# movenet.infer_image(image, groundtruth, keypoints)
 
 preds = blazepose.get_preds(Preprocessing.blazepose(image))
 keypoints, visibility = Postprocessing.blazepose(image,preds,[256,256])

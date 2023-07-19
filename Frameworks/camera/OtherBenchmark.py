@@ -126,7 +126,7 @@ class OtherBenchmark:
         self.drawKeypoints(len(ordered_kpts), groundtruth_normalized, image, ordered_kpts)
 
         cv2.imshow(f"Model:{self.modelname} ", image)
-        cv2.waitKey(10)
+        cv2.waitKey(0)
 
     def drawKeypoints(self, amount_keypoints, groundtruth_normalized, image, ordered_kpts):
         groundtruth_annotation = groundtruth_normalized.astype(int)
@@ -152,12 +152,23 @@ class OtherBenchmark:
                 # Prediction is green
                 cv2.line(image, predict_annotation[model_pair[0]], predict_annotation[model_pair[1]], (0, 255, 0),
                          thickness=1)
+                # annotate keypoints :
+                jointOrigin = predict_annotation[model_pair[0]]
+                jointTarget = predict_annotation[model_pair[1]]
+                cv2.putText(image, f"{model_pair[0]}", jointOrigin, cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 255, 0), 1)
+                cv2.putText(image, f"{model_pair[1]}", jointTarget, cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 255, 0), 1)
+                print(f"joint origin {model_pair[0]} : {jointOrigin}")
+                print(f"joint target {model_pair[1]} : {jointTarget}")
 
     def run_benchmark(self, image):
         self.infer_image(image)
 
     # Object Keypoint Similarity (OKS)
     def oks(self, gt, pt, visibility, image, deviation_constants):
+
+        bbox = np.array([pt[:,0].min(), pt[:,1].min(), pt[:,0].max(), pt[:,1].max()]).astype(int)
+        # draw bounding box around keypoints
+        self.drawBoundingBox(image, bbox)
 
         # visibility = np.clip(visibility, 0, 1)
         # apply sigmoid to visibility :
@@ -202,7 +213,7 @@ class OtherBenchmark:
         heightAbs = y.max() - y.min()
         bbox = np.array([x.min(), y.min(), x.max(), y.max()]).astype(int)
         # draw bounding box around keypoints
-        # self.drawBoundingBox(image, bbox)
+        #self.drawBoundingBox(image, bbox)
 
         print(f"width : {widthAbs}")
         print(f"height : {heightAbs}")

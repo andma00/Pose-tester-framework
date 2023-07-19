@@ -8,25 +8,71 @@ from scipy.ndimage import maximum_filter
 from Frameworks.camera import Openpose
 
 
-def blazepose(image, preds, inputdimensions):
-    # get bounding box:
+def bounding_box(image, keypoints):
+    """
+    :param image: (np.ndarray) image
+    :param keypoints: (np.ndarray) keypoints
+    :return: (np.ndarray) image, (np.ndarray) bounding box
+    """
+    # Get the min and max x and y values
+    min_x = np.min(keypoints[:, 0])
+    min_y = np.min(keypoints[:, 1])
+    max_x = np.max(keypoints[:, 0])
+    max_y = np.max(keypoints[:, 1])
 
+    return min_x, min_y, max_x, max_y
+
+
+def blazepose(image, preds, inputdimensions):
     width = image.shape[1]
     height = image.shape[0]
+
     kpts = []
     visibilities = []
-    # We get the predictions with the shape (1,195) and take each 5th and every 5th with offset of 1 value and pair
-    # the xy together in a kpts list
+
     temp = preds[0]
 
     for x, y, visibility in zip(temp[::5], temp[1::5], temp[2::5]):
-        # print((x, y))
-        kpts.append(((x / 255) * width, ((y / 255) * height)))
+        # Normalize coordinates to [0.0, 1.0]
+        kpts.append((x, y))
         visibilities.append(visibility)
+
+    kpts = np.array(kpts)
+    min_x, min_y, max_x, max_y = bounding_box(image, kpts)
+    kpts =  normalizeKeypoints(kpts, image)
+    #kpts = normalize_keypoints(kpts, width, height)
 
     return np.array(kpts), np.array(visibilities)
 
 
+# X, Y screen projected coordinates are local to the
+# region of interest and range from [0.0, 255.0].
+# Normalize the keypoints relative to the ROI and scale to image dimensions :
+
+def normalizeKeypoints(keypoints, frame):
+    # Normalize the keypoints relative to the ROI and scale to image dimensions
+    keypoints /= 255.0
+    y, x, c = frame.shape
+    shaped = np.squeeze(np.multiply(keypoints, [x,y]))
+
+    return shaped
+
+def normalize_keypoints(keypoints, image_width, image_height):
+    normalized_keypoints = np.zeros_like(keypoints)
+
+    for i in range(len(keypoints)):
+        x = keypoints[i][0]
+        y = keypoints[i][1]
+        aspect_ratio = image_height / image_width
+
+        # Normalize X and Y coordinates
+        normalized_x = x / 255.0 * image_width * aspect_ratio  - (aspect_ratio - 1) / 2 * image_width
+        normalized_y = y / 255.0 * image_height
+
+        normalized_keypoints[i][0] = normalized_x
+        normalized_keypoints[i][1] = normalized_y
+
+    return normalized_keypoints
 def sigmoid(x):
     return 1 / (1 + np.exp(-x))
 
@@ -54,7 +100,6 @@ def movenet(image, preds, inputdimensions):
 
 
 def openpose(image, preds, inputdimensions):
-
     # image = image.reshape([1, 432, 368, 3])
 
     heatmaps, pafs = preds[0, :, :, :19], preds[0, :, :, 19:]
@@ -75,7 +120,7 @@ def openpose(image, preds, inputdimensions):
         for i in range(18):
             if i not in part_idxs:
                 visibilities.append(0)
-                keypoints_xy[i] = [-1,-1]
+                keypoints_xy[i] = [-1, -1]
                 continue
             part_coord = human[i][1]
             center = (part_coord[0] * image_w + 0.5, part_coord[1] * image_h + 0.5)
