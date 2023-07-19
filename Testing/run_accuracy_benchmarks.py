@@ -4,6 +4,8 @@ import Old.Frameworks.camera.Postprocessing as Postprocessing
 from Old.Frameworks.camera import Constants, Preprocessing
 from Old.Frameworks.camera.OtherBenchmark import OtherBenchmark
 from Testing.Mediapipe import Mediapipe
+import deeplake
+import random
 
 DATASET_POINTS = Constants.LSP
 DATASET_EDGES = Constants.LSP_EDGES
@@ -55,15 +57,15 @@ blazepose = OtherBenchmark(
     DATASET_DEVIATION
 )
 
-# ds = deeplake.load("hub://activeloop/lsp-test")
-# rando = random.randrange(0, 1000)
+ds = deeplake.load("hub://activeloop/lsp-test")
+rando = random.randrange(0, 1000)
 # rando = 0
-# image = ds.images[rando].numpy()
-# groundtruth = ds.keypoints[rando].numpy()
+image = ds.images[rando].numpy()
+groundtruth = ds.keypoints[rando].numpy()
 
 # TODO this proves that the model output doesnt scale with width
-image = cv2.imread('footage/test_image5.jpg')
-groundtruth = np.ones([14, 3])
+#image = cv2.imread('footage/test_image5.jpg')
+#groundtruth = np.random.rand(14, 3) * np.array([image.shape[1], image.shape[0],1])
 
 #
 # preds = posenet.get_preds_verbose(Preprocessing.posenet(image))

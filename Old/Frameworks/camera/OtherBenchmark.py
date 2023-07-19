@@ -75,13 +75,25 @@ class OtherBenchmark:
                 newIndices.append(i)
         return newIndices
 
+    def FromImageSpace(self, width, height, array):
+        normalizedArray = array.copy()
+        normalizedArray[:, 0] /= width
+        normalizedArray[:, 1] /= height
+        return normalizedArray
+
+    def ToImageSpace(self, width, height, array):
+        normalizedArray = array.copy()
+        normalizedArray[:, 0] *= width
+        normalizedArray[:, 1] *= height
+        return normalizedArray
+
     def infer_image(self, image, groundtruth, keypoints):
+        width = image.shape[1]
+        height = image.shape[0]
 
         image = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
         # compare AP for visibility
         # TODO convert keypoint coord space to image coord space
-
-        groundtruth_normalized = groundtruth[:, :2].astype(float)
 
         ordered_kpts = self.reorder(self.PARSE_MODEL, self.PARSE_DATASET, keypoints)
 
@@ -89,7 +101,9 @@ class OtherBenchmark:
         visibility = groundtruth[:, 2]
         # print(f"After transform: {ordered_kpts}")
 
-        groundtruth_normalized /= 1.75
+        groundtruth = groundtruth[:, :2].astype(float)
+        groundtruth /= 1.75
+        groundtruth_normalized = self.FromImageSpace(width, height, groundtruth)
 
         amount_keypoints = len(self.PARSE_DATASET)
 
@@ -106,6 +120,7 @@ class OtherBenchmark:
 
         print(f"ordered keypoints: {ordered_kpts}")
         print(f"groundtruth: {groundtruth_normalized}")
+        normalized_keypoints = self.ToImageSpace(width, height, ordered_kpts)
 
         oks = self.oks(groundtruth_normalized, ordered_kpts, visibility, image, sigmas)
         # oks = self.oks_alt(groundtruth_normalized, ordered_kpts,self.DEVIATION_SIGMAS)
@@ -120,7 +135,7 @@ class OtherBenchmark:
 
         # match length of groundtruth to predictions
 
-        self.drawKeypoints(len(ordered_kpts), groundtruth_normalized, image, ordered_kpts)
+        self.drawKeypoints(len(ordered_kpts), groundtruth, image, normalized_keypoints)
 
         cv2.imshow(f"Model:{self.modelname} ", image)
         cv2.waitKey(0)
@@ -164,7 +179,7 @@ class OtherBenchmark:
     # Object Keypoint Similarity (OKS)
     def oks(self, gt, pt, visibility, image, deviation_constants):
 
-        bbox = np.array([pt[:,0].min(), pt[:,1].min(), pt[:,0].max(), pt[:,1].max()]).astype(int)
+        bbox = np.array([pt[:, 0].min(), pt[:, 1].min(), pt[:, 0].max(), pt[:, 1].max()]).astype(int)
         # draw bounding box around keypoints
         self.drawBoundingBox(image, bbox)
 
@@ -211,12 +226,12 @@ class OtherBenchmark:
         heightAbs = y.max() - y.min()
         bbox = np.array([x.min(), y.min(), x.max(), y.max()]).astype(int)
         # draw bounding box around keypoints
-        #self.drawBoundingBox(image, bbox)
+        # self.drawBoundingBox(image, bbox)
 
         print(f"width : {widthAbs}")
         print(f"height : {heightAbs}")
         # return area of bounding box divided by image area
-        return (widthAbs * heightAbs) / imageArea
+        return (widthAbs * image.shape[1] * heightAbs * image.shape[0]) / imageArea
 
     def drawBoundingBox(self, image, bbox):
         cv2.rectangle(image, (bbox[0], bbox[1]), (bbox[2], bbox[3]), (0, 255, 255), thickness=1)
