@@ -4,6 +4,10 @@ import Old.Frameworks.camera.Postprocessing as Postprocessing
 from Old.Frameworks.camera import Constants, Preprocessing
 from Old.Frameworks.camera.OtherBenchmark import OtherBenchmark
 from Testing.Mediapipe import Mediapipe
+from Testing.YOLO import YOLO
+from Testing.detectronPose import DetectronPose
+from Testing.LightweightOpenpose import LWOpenpose
+import Testing.fastposeTest as fastposeTest
 import deeplake
 import random
 
@@ -11,16 +15,7 @@ DATASET_POINTS = Constants.LSP
 DATASET_EDGES = Constants.LSP_EDGES
 DATASET_DEVIATION = Constants.LSP_DEVIATION
 
-posenet = OtherBenchmark('PoseNet',
-                         'models/posenet_mobilenet_v1_100_257x257_multi_kpt_stripped.tflite',
-                         [257, 257],
-                         [1, 9, 17, 9],
-                         Constants.MOVENET_EDGES,
-                         DATASET_EDGES,
-                         Constants.POSENET,
-                         DATASET_POINTS,
-                         DATASET_DEVIATION
-                         )
+# posenet = OtherBenchmark('PoseNet','models/posenet_mobilenet_v1_100_257x257_multi_kpt_stripped.tflite',[257, 257],[1, 9, 17, 9],Constants.MOVENET_EDGES,DATASET_EDGES,Constants.POSENET,DATASET_POINTS,DATASET_DEVIATION)
 openpose = OtherBenchmark(
     'OpenPose',
     'models/openpose_ildoonet.tflite',
@@ -57,17 +52,64 @@ blazepose = OtherBenchmark(
     DATASET_DEVIATION
 )
 
-ds = deeplake.load("hub://activeloop/lsp-test")
-rando = random.randrange(0, 1000)
-# rando = 0
-image = ds.images[rando].numpy()
-groundtruth = ds.keypoints[rando].numpy()
+yolo = OtherBenchmark(
+    'YOLO',
+    '',
+    [640,320],
+    [1,17,2],
+    Constants.COCO_EDGES,
+    DATASET_EDGES,
+    Constants.COCO,
+    DATASET_POINTS,
+    DATASET_DEVIATION
+)
+
+detectron = OtherBenchmark(
+    'Detectron',
+    '',
+    [640,320],
+    [1,17,2],
+    Constants.COCO_EDGES,
+    DATASET_EDGES,
+    Constants.COCO,
+    DATASET_POINTS,
+    DATASET_DEVIATION
+)
+
+LWOpenPose = OtherBenchmark(
+    'Lightweight OpenPose',
+    '',
+    [256,256],
+    [17,2],
+    Constants.OPENPOSE_EDGES,
+    DATASET_EDGES,
+    Constants.OPENPOSE,
+    DATASET_POINTS,
+    DATASET_DEVIATION
+)
+
+fastpose = OtherBenchmark(
+    'FastPose',
+    '',
+    [256,256],
+    [17,2],
+    Constants.OPENPOSE_EDGES,
+    DATASET_EDGES,
+    Constants.OPENPOSE,
+    DATASET_POINTS,
+    DATASET_DEVIATION
+)
+
+#ds = deeplake.load("hub://activeloop/lsp-test")
+# rando = random.randrange(0, 1000)
+#rando = 0
+#image = ds.images[rando].numpy()
+#groundtruth = ds.keypoints[rando].numpy()
 
 # TODO this proves that the model output doesnt scale with width
-#image = cv2.imread('footage/test_image5.jpg')
-#groundtruth = np.random.rand(14, 3) * np.array([image.shape[1], image.shape[0],1])
+image = cv2.imread('footage/test_image3.jpg')
+groundtruth = np.random.rand(14, 3) * np.array([image.shape[1], image.shape[0],1])
 
-#
 # preds = posenet.get_preds_verbose(Preprocessing.posenet(image))
 # keypoints, visibility = Postprocessing.posenet(preds[0],preds[1],image,8)
 # posenet.infer_image(image, groundtruth, keypoints)
@@ -83,6 +125,22 @@ groundtruth = ds.keypoints[rando].numpy()
 # preds = blazepose.get_preds(Preprocessing.blazepose(image))
 # keypoints, visibility = Postprocessing.blazepose(image, preds, [256, 256])
 # add medipipe here fail
-keypoints = Mediapipe.run(image)[:, :2]
-blazepose.infer_image(image, groundtruth, keypoints)
-# blazepose.infer_image(image, groundtruth, keypoints)
+
+#keypoints = Mediapipe.run(image)
+#blazepose.infer_image(image, groundtruth, keypoints)
+
+#keypoints = YOLO.run(image)
+#yolo.infer_image(image, groundtruth, keypoints)
+
+#keypoints = DetectronPose.run(image)
+#detectron.infer_image(image, groundtruth, keypoints)
+
+# todo not done
+#keypoints = LWOpenpose.run(image)
+#LWOpenPose.infer_image(image, groundtruth, keypoints)
+
+keypoints = fastposeTest.run(image)
+print(keypoints)
+
+
+

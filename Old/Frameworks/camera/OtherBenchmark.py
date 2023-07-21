@@ -10,8 +10,9 @@ class OtherBenchmark:
         self.modelname = modelname
         self.inputdimensions = inputdimensions
         self.modelpath = modelpath
-        self.interpreter = tf.lite.Interpreter(model_path=self.modelpath)
-        self.interpreter.allocate_tensors()
+        if modelpath != '':
+            self.interpreter = tf.lite.Interpreter(model_path=self.modelpath)
+            self.interpreter.allocate_tensors()
         self.outputShape = outputShape
         self.frameTimes = []
         self.MODEL_EDGES = modeledges
@@ -121,6 +122,7 @@ class OtherBenchmark:
         print(f"ordered keypoints: {ordered_kpts}")
         print(f"groundtruth: {groundtruth_normalized}")
         normalized_keypoints = self.ToImageSpace(width, height, ordered_kpts)
+        #normalized_keypoints = ordered_kpts.copy()
 
         oks = self.oks(groundtruth_normalized, ordered_kpts, visibility, image, sigmas)
         # oks = self.oks_alt(groundtruth_normalized, ordered_kpts,self.DEVIATION_SIGMAS)

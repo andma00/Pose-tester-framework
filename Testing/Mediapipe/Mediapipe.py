@@ -27,7 +27,7 @@ def run(image):
 
     landmarks = normalizedLandmarksToArray(pose_result.pose_landmarks[0], image)
 
-    return landmarks
+    return landmarks[:, :2]
 
 
 def normalizedLandmarksToArray(landmarks, image):

@@ -1,5 +1,7 @@
 import numpy as np
 
+COCO_EDGES = [(15, 13), (13, 11), (16, 14), (14, 12), (11, 12), (5, 11), (6, 12), (5, 6), (5, 7), (6, 8), (7, 9), (8,10), (1, 2), (0, 1), (0, 2), (1, 3), (2, 4), (3, 5), (4, 6)]
+
 BLAZEPOSE_EDGES = [(0, 1), (0, 4), (1, 2), (2, 3), (3, 7), (4, 5), (5, 6), (6, 8), (9, 10),
                    (11, 12), (12, 14), (14, 16), (16, 22), (16, 18), (16, 22), (18, 20),
                    (12, 24), (24, 26), (26, 28), (28, 32), (28, 30), (30, 32), (24, 23),
@@ -63,6 +65,12 @@ LSP_DEVIATION = np.array([
 #  23 - left hip ,24 - right hip ,25 - left knee # ,26 - right knee ,27 - left ankle ,28 - right ankle ,
 #  29 - left heel ,30 - right heel ,31 - left foot index ,32 - right foot index
 
+
+# COCO also works for :
+#       YOLO
+COCO = ["nose", "left_eye", "right_eye", "left_ear", "right_ear", "left_shoulder", "right_shoulder", "left_elbow",
+        "right_elbow", "left_wrist", "right_wrist", "left_hip", "right_hip", "left_knee", "right_knee", "left_ankle",
+        "right_ankle"]
 LSP = [
     'right_ankle',
     'right_knee',

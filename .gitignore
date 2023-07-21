@@ -244,3 +244,8 @@ AlphaPose/
 onnx-tensorflow/
 Tensorflow-Openpose/
 /Old/Frameworks/footage/
+/Testing/LightweightOpenpose/checkpoint_iter_370000.pth
+/Testing/fastpose/
+/Testing/lightweightHumanPoseEstimationPytorch/
+/Testing/detectron2/
+/Old/Frameworks/yolov8n-pose.pt
