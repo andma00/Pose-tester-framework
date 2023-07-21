@@ -30,7 +30,7 @@ def run(img):
     img = cv2.cvtColor(img, cv2.COLOR_RGB2BGR)
     width = img.shape[1]
     height = img.shape[0]
-    img = normalizeImage(img)
+    #img = normalizeImage(img)
     #img = scaleImg(img)
 
     height_size = 256

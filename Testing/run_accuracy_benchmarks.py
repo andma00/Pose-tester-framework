@@ -100,15 +100,15 @@ fastpose = OtherBenchmark(
     DATASET_DEVIATION
 )
 
-#ds = deeplake.load("hub://activeloop/lsp-test")
+ds = deeplake.load("hub://activeloop/lsp-test")
 # rando = random.randrange(0, 1000)
-#rando = 0
-#image = ds.images[rando].numpy()
-#groundtruth = ds.keypoints[rando].numpy()
+rando = 0
+image = ds.images[rando].numpy()
+groundtruth = ds.keypoints[rando].numpy()
 
 # TODO this proves that the model output doesnt scale with width
-image = cv2.imread('footage/test_image3.jpg')
-groundtruth = np.random.rand(14, 3) * np.array([image.shape[1], image.shape[0],1])
+#image = cv2.imread('footage/test_image5.jpg')
+#groundtruth = np.random.rand(14, 3) * np.array([image.shape[1], image.shape[0],1])
 
 # preds = posenet.get_preds_verbose(Preprocessing.posenet(image))
 # keypoints, visibility = Postprocessing.posenet(preds[0],preds[1],image,8)
@@ -135,12 +135,11 @@ groundtruth = np.random.rand(14, 3) * np.array([image.shape[1], image.shape[0],1
 #keypoints = DetectronPose.run(image)
 #detectron.infer_image(image, groundtruth, keypoints)
 
-# todo not done
-#keypoints = LWOpenpose.run(image)
-#LWOpenPose.infer_image(image, groundtruth, keypoints)
+keypoints = LWOpenpose.run(image)
+LWOpenPose.infer_image(image, groundtruth, keypoints)
 
-keypoints = fastposeTest.run(image)
-print(keypoints)
+#keypoints = fastposeTest.run(image)
+#print(keypoints)
 
 
 
