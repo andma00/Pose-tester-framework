@@ -40,8 +40,8 @@ movenet = OtherBenchmark(
     DATASET_DEVIATION
 )
 
-blazepose = OtherBenchmark(
-    'BlazePose',
+mediapipe = OtherBenchmark(
+    'MediaPipe (BlazePose)',
     'models/blazepose_model_lite_float32.tflite',
     [256, 256],
     [1, 195],
@@ -55,8 +55,8 @@ blazepose = OtherBenchmark(
 yolo = OtherBenchmark(
     'YOLO',
     '',
-    [640,320],
-    [1,17,2],
+    [640, 320],
+    [1, 17, 2],
     Constants.COCO_EDGES,
     DATASET_EDGES,
     Constants.COCO,
@@ -67,8 +67,8 @@ yolo = OtherBenchmark(
 detectron = OtherBenchmark(
     'Detectron',
     '',
-    [640,320],
-    [1,17,2],
+    [640, 320],
+    [1, 17, 2],
     Constants.COCO_EDGES,
     DATASET_EDGES,
     Constants.COCO,
@@ -79,8 +79,8 @@ detectron = OtherBenchmark(
 LWOpenPose = OtherBenchmark(
     'Lightweight OpenPose',
     '',
-    [256,256],
-    [17,2],
+    [256, 256],
+    [17, 2],
     Constants.OPENPOSE_EDGES,
     DATASET_EDGES,
     Constants.OPENPOSE,
@@ -91,8 +91,8 @@ LWOpenPose = OtherBenchmark(
 fastpose = OtherBenchmark(
     'FastPose',
     '',
-    [256,256],
-    [17,2],
+    [256, 256],
+    [17, 2],
     Constants.OPENPOSE_EDGES,
     DATASET_EDGES,
     Constants.OPENPOSE,
@@ -101,14 +101,18 @@ fastpose = OtherBenchmark(
 )
 
 ds = deeplake.load("hub://activeloop/lsp-test")
+
+sample_amount = 500
+random.seed(1337)
+oks_threshold = 0.5
 # rando = random.randrange(0, 1000)
-rando = 0
-image = ds.images[rando].numpy()
-groundtruth = ds.keypoints[rando].numpy()
+# rando = [400]
+
+rando = random.sample(range(0, 999), sample_amount)
 
 # TODO this proves that the model output doesnt scale with width
-#image = cv2.imread('footage/test_image5.jpg')
-#groundtruth = np.random.rand(14, 3) * np.array([image.shape[1], image.shape[0],1])
+# image = cv2.imread('footage/test_image5.jpg')
+# groundtruth = np.random.rand(14, 3) * np.array([image.shape[1], image.shape[0],1])
 
 # preds = posenet.get_preds_verbose(Preprocessing.posenet(image))
 # keypoints, visibility = Postprocessing.posenet(preds[0],preds[1],image,8)
@@ -122,24 +126,24 @@ groundtruth = ds.keypoints[rando].numpy()
 # keypoints, visibility = Postprocessing.movenet(image,preds,[192,192])
 # movenet.infer_image(image, groundtruth, keypoints)
 
-# preds = blazepose.get_preds(Preprocessing.blazepose(image))
-# keypoints, visibility = Postprocessing.blazepose(image, preds, [256, 256])
-# add medipipe here fail
+for i in rando:
+    print(f'Image {i}')
+    image = ds.images[i].numpy()
+    groundtruth = ds.keypoints[i].numpy()
 
-#keypoints = Mediapipe.run(image)
-#blazepose.infer_image(image, groundtruth, keypoints)
+    keypoints = Mediapipe.run(image)
+    mediapipe.infer_image(image, groundtruth, keypoints, False, oks_threshold)
+    print(f'average precision for mediapipe  :{mediapipe.getMeanAveragePrecision()}')
 
-#keypoints = YOLO.run(image)
-#yolo.infer_image(image, groundtruth, keypoints)
+    # keypoints = YOLO.run(image)
+    # yolo.infer_image(image, groundtruth, keypoints)
+    # print(f'average precision for yolo  :{yolo.getMeanAveragePrecision()}')
 
-#keypoints = DetectronPose.run(image)
-#detectron.infer_image(image, groundtruth, keypoints)
+    # keypoints = DetectronPose.run(image)
+    # detectron.infer_image(image, groundtruth, keypoints)
 
-keypoints = LWOpenpose.run(image)
-LWOpenPose.infer_image(image, groundtruth, keypoints)
+    # keypoints = LWOpenpose.run(image)
+    # LWOpenPose.infer_image(image, groundtruth, keypoints)
 
-#keypoints = fastposeTest.run(image)
-#print(keypoints)
-
-
-
+    # keypoints = fastposeTest.run(image)
+    # print(keypoints)

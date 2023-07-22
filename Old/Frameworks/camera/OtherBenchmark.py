@@ -20,6 +20,7 @@ class OtherBenchmark:
         self.PARSE_MODEL = modelparse
         self.PARSE_DATASET = datasetparse
         self.DEVIATION_SIGMAS = deviationsigmas
+        self.precision = []
 
     def get_preds(self, image):
 
@@ -88,7 +89,9 @@ class OtherBenchmark:
         normalizedArray[:, 1] *= height
         return normalizedArray
 
-    def infer_image(self, image, groundtruth, keypoints):
+    def getMeanAveragePrecision(self):
+        return np.mean(self.precision)
+    def infer_image(self, image, groundtruth, keypoints, draw,oks_threshold):
         width = image.shape[1]
         height = image.shape[0]
 
@@ -98,9 +101,7 @@ class OtherBenchmark:
 
         ordered_kpts = self.reorder(self.PARSE_MODEL, self.PARSE_DATASET, keypoints)
 
-        # get visibility from groundtruth
         visibility = groundtruth[:, 2]
-        # print(f"After transform: {ordered_kpts}")
 
         groundtruth = groundtruth[:, :2].astype(float)
         groundtruth /= 1.75
@@ -119,26 +120,25 @@ class OtherBenchmark:
         sigmas = sigmas[newindices]
         visibility = visibility[newindices]
 
-        print(f"ordered keypoints: {ordered_kpts}")
-        print(f"groundtruth: {groundtruth_normalized}")
-        normalized_keypoints = self.ToImageSpace(width, height, ordered_kpts)
-        #normalized_keypoints = ordered_kpts.copy()
+        #print(f"ordered keypoints: {ordered_kpts}")
+        #print(f"groundtruth: {groundtruth_normalized}")
 
         oks = self.oks(groundtruth_normalized, ordered_kpts, visibility, image, sigmas)
-        # oks = self.oks_alt(groundtruth_normalized, ordered_kpts,self.DEVIATION_SIGMAS)
-        # oks = self.oks(groundtruth_normalized, groundtruth_normalized, visibility, image, self.DEVIATION_SIGMAS)
-        # x = groundtruth_normalized[:, 0]
-        # y = groundtruth_normalized[:, 1]
-        # widthAbs = x.max() - x.min()
-        # heightAbs = y.max() - y.min()
-        # area = widthAbs * heightAbs
-        # oks = self.coco_oks(groundtruth_normalized, ordered_kpts, 0.5, visibility, area)
-        print(f"OKS: {oks}")
+        #print(f"OKS: {oks}")
 
+        # get average precision from oks :
+        if oks > oks_threshold:
+            self.precision.append(1)
+        else:
+            self.precision.append(0)
         # match length of groundtruth to predictions
+        if draw:
+            normalized_keypoints = self.ToImageSpace(width, height, ordered_kpts)
+            self.drawPose(groundtruth, image, normalized_keypoints, ordered_kpts)
 
+
+    def drawPose(self, groundtruth, image, normalized_keypoints, ordered_kpts):
         self.drawKeypoints(len(ordered_kpts), groundtruth, image, normalized_keypoints)
-
         cv2.imshow(f"Model:{self.modelname} ", image)
         cv2.waitKey(0)
 
@@ -149,7 +149,7 @@ class OtherBenchmark:
             truth_pair = self.DATASET_EDGES[i]
 
             if truth_pair[0] >= amount_keypoints or truth_pair[1] >= amount_keypoints:
-                print(f"Groundtruth keypoint pair omitted: {truth_pair}")
+                #print(f"Groundtruth keypoint pair omitted: {truth_pair}")
                 break
             else:
                 # Groundtruth is blue
@@ -172,8 +172,8 @@ class OtherBenchmark:
                 # annotate keypoints :
                 cv2.putText(image, f"{model_pair[0]}", jointOrigin, cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 255, 0), 1)
                 cv2.putText(image, f"{model_pair[1]}", jointTarget, cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 255, 0), 1)
-                print(f"joint origin {model_pair[0]} : {jointOrigin}")
-                print(f"joint target {model_pair[1]} : {jointTarget}")
+                #print(f"joint origin {model_pair[0]} : {jointOrigin}")
+                #print(f"joint target {model_pair[1]} : {jointTarget}")
 
     def run_benchmark(self, image):
         self.infer_image(image)
@@ -189,7 +189,7 @@ class OtherBenchmark:
         # apply sigmoid to visibility :
         # visibility = 1 / (1 + np.exp(-visibility))
         visibility = np.array(np.ones(len(visibility)))
-        print(f"Visibility: {visibility}")
+        #print(f"Visibility: {visibility}")
 
         # normalize groundtruth by image dimensions
 
@@ -199,7 +199,7 @@ class OtherBenchmark:
         # The object scale
         # You might need a dynamic value for the object scale
         SCALE = self.calcScale(gt[:, 0], gt[:, 1], image)
-        print(f"Scale: {SCALE}")
+        #print(f"Scale: {SCALE}")
 
         # gt[:, 1] /= image.shape[0]
         # gt[:, 0] /= image.shape[1]
@@ -208,17 +208,17 @@ class OtherBenchmark:
 
         # Compute the L2/Euclidean Distance
         distances = np.linalg.norm(pt - gt, axis=-1)
-        print(f"Distances: {distances}")
+        #print(f"Distances: {distances}")
         # Compute the exponential part of the equation
         exp_vector = np.exp(-(distances ** 2) / (2 * (SCALE ** 2) * (KAPPA ** 2)))
-        print(f"Exp Vector: {exp_vector}")
+        #print(f"Exp Vector: {exp_vector}")
         # The numerator expression
         # dot so to add the exponent part of the formula depending on visibility
         numerator = np.dot(exp_vector, visibility.astype(bool).astype(int))
-        print(f"Numerator: {numerator}")
+        #print(f"Numerator: {numerator}")
         # The denominator expression
         denominator = np.sum(visibility.astype(bool).astype(int))
-        print(f"Denominator: {denominator}")
+        #print(f"Denominator: {denominator}")
 
         return numerator / denominator
 
@@ -230,36 +230,10 @@ class OtherBenchmark:
         # draw bounding box around keypoints
         # self.drawBoundingBox(image, bbox)
 
-        print(f"width : {widthAbs}")
-        print(f"height : {heightAbs}")
+        #print(f"width : {widthAbs}")
+        #print(f"height : {heightAbs}")
         # return area of bounding box divided by image area
         return (widthAbs * image.shape[1] * heightAbs * image.shape[0]) / imageArea
 
     def drawBoundingBox(self, image, bbox):
         cv2.rectangle(image, (bbox[0], bbox[1]), (bbox[2], bbox[3]), (0, 255, 255), thickness=1)
-
-    def oks_alt(self, gt, pt, deviation_sigmas):
-        """
-         Calculate object keypoint similarity between ground truth keypoints and predicted keypoints.
-         """
-        # Calculate pairwise Euclidean distances between all ground truth and predicted keypoints
-        gt_keypoints = np.array(gt)
-        pred_keypoints = np.array(pt)
-        distances = np.linalg.norm(gt_keypoints[:, None] - pred_keypoints[None, :], axis=-1)
-
-        # Calculate object keypoint similarity for each ground truth keypoint
-        oks = []
-        for i in range(len(gt_keypoints)):
-            # Calculate the maximum overlap between the ground truth keypoint and all predicted keypoints
-            max_overlap = 0
-            for j in range(len(pred_keypoints)):
-                overlap = np.exp(-distances[i, j] ** 2 / (2 * deviation_sigmas[j] ** 2))
-                max_overlap = max(max_overlap, overlap)
-
-            # Add the maximum overlap to the list of object keypoint similarities
-            oks.append(max_overlap)
-
-        # Calculate the mean object keypoint similarity across all ground truth keypoints
-        mean_oks = np.mean(oks)
-
-        return mean_oks
