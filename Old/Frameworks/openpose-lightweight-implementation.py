@@ -4,7 +4,7 @@ import numpy as np
 from matplotlib import pyplot as plt
 import cv2
 
-interpreter = tf.lite.Interpreter(model_path='models/model.tflite')
+interpreter = tf.lite.Interpreter(model_path='../../Testing/models/model.tflite')
 interpreter.allocate_tensors()
 
 EDGES = {

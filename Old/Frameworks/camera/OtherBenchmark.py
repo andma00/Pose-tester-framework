@@ -25,6 +25,7 @@ class OtherBenchmark:
     def get_preds(self, image):
 
         # cast to float32
+        image = np.expand_dims(image, axis=0)
         image = tf.cast(image, dtype=tf.float32)
         # Setup input and output
         input_details = self.interpreter.get_input_details()
@@ -92,25 +93,26 @@ class OtherBenchmark:
     def getMeanAveragePrecision(self):
         return np.mean(self.precision)
     def infer_image(self, image, groundtruth, keypoints, draw,oks_threshold):
+        image = np.squeeze(image)
+        image  = image/ 255.0
         width = image.shape[1]
         height = image.shape[0]
 
-        image = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
+        #image = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
         # compare AP for visibility
         # TODO convert keypoint coord space to image coord space
 
         ordered_kpts = self.reorder(self.PARSE_MODEL, self.PARSE_DATASET, keypoints)
 
         visibility = groundtruth[:, 2]
+        groundtruth = groundtruth[:,:2]
 
-        groundtruth = groundtruth[:, :2].astype(float)
-        groundtruth /= 1.75
-        groundtruth_normalized = self.FromImageSpace(width, height, groundtruth)
+        #groundtruth = self.ToImageSpace(width, height, groundtruth)
 
         amount_keypoints = len(self.PARSE_DATASET)
 
         ordered_kpts = ordered_kpts[:amount_keypoints]
-        groundtruth_normalized = groundtruth_normalized[:amount_keypoints]
+        groundtruth_normalized = groundtruth[:amount_keypoints]
         visibility = visibility[:amount_keypoints]
 
         newindices = self.remove_negatives(ordered_kpts)
@@ -172,8 +174,8 @@ class OtherBenchmark:
                 # annotate keypoints :
                 cv2.putText(image, f"{model_pair[0]}", jointOrigin, cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 255, 0), 1)
                 cv2.putText(image, f"{model_pair[1]}", jointTarget, cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 255, 0), 1)
-                #print(f"joint origin {model_pair[0]} : {jointOrigin}")
-                #print(f"joint target {model_pair[1]} : {jointTarget}")
+                print(f"joint origin {model_pair[0]} : {jointOrigin}")
+                print(f"joint target {model_pair[1]} : {jointTarget}")
 
     def run_benchmark(self, image):
         self.infer_image(image)
@@ -185,26 +187,13 @@ class OtherBenchmark:
         # draw bounding box around keypoints
         self.drawBoundingBox(image, bbox)
 
-        # visibility = np.clip(visibility, 0, 1)
-        # apply sigmoid to visibility :
-        # visibility = 1 / (1 + np.exp(-visibility))
         visibility = np.array(np.ones(len(visibility)))
-        #print(f"Visibility: {visibility}")
-
-        # normalize groundtruth by image dimensions
-
-        # deviation constants for keypoints
 
         KAPPA = deviation_constants
         # The object scale
         # You might need a dynamic value for the object scale
         SCALE = self.calcScale(gt[:, 0], gt[:, 1], image)
         #print(f"Scale: {SCALE}")
-
-        # gt[:, 1] /= image.shape[0]
-        # gt[:, 0] /= image.shape[1]
-        # pt[:, 1] /= image.shape[0]
-        # pt[:, 0] /= image.shape[1]
 
         # Compute the L2/Euclidean Distance
         distances = np.linalg.norm(pt - gt, axis=-1)

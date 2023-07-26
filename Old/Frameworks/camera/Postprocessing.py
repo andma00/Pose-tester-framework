@@ -1,4 +1,6 @@
 import numpy as np
+import tensorflow as tf
+import cv2
 
 from Old.Frameworks.camera import Openpose
 
@@ -34,8 +36,8 @@ def blazepose(image, preds, inputdimensions):
 
     kpts = np.array(kpts)
     min_x, min_y, max_x, max_y = bounding_box(image, kpts)
-    kpts =  normalizeKeypoints(kpts, image)
-    #kpts = normalize_keypoints(kpts, width, height)
+    kpts = normalizeKeypoints(kpts, image)
+    # kpts = normalize_keypoints(kpts, width, height)
 
     return np.array(kpts), np.array(visibilities)
 
@@ -48,9 +50,10 @@ def normalizeKeypoints(keypoints, frame):
     # Normalize the keypoints relative to the ROI and scale to image dimensions
     keypoints /= 255.0
     y, x, c = frame.shape
-    shaped = np.squeeze(np.multiply(keypoints, [x,y]))
+    shaped = np.squeeze(np.multiply(keypoints, [x, y]))
 
     return shaped
+
 
 def normalize_keypoints(keypoints, image_width, image_height):
     normalized_keypoints = np.zeros_like(keypoints)
@@ -61,13 +64,15 @@ def normalize_keypoints(keypoints, image_width, image_height):
         aspect_ratio = image_height / image_width
 
         # Normalize X and Y coordinates
-        normalized_x = x / 255.0 * image_width * aspect_ratio  - (aspect_ratio - 1) / 2 * image_width
+        normalized_x = x / 255.0 * image_width * aspect_ratio - (aspect_ratio - 1) / 2 * image_width
         normalized_y = y / 255.0 * image_height
 
         normalized_keypoints[i][0] = normalized_x
         normalized_keypoints[i][1] = normalized_y
 
     return normalized_keypoints
+
+
 def sigmoid(x):
     return 1 / (1 + np.exp(-x))
 
@@ -82,7 +87,7 @@ def movenet(image, preds, inputdimensions):
         # visibility flag
         kpts_scores = preds[0, idx, :, 2]
         kpts_absolute_xy = np.stack(
-            [image.shape[1] * np.array(kpts_x), image.shape[0] * np.array(kpts_y)], axis=-1)
+            [np.array(kpts_x), np.array(kpts_y)], axis=-1)
         # kpts_above_thresh_absolute = kpts_absolute_xy[
         #                              kpts_scores > keypoint_threshold, :]
         # keypoints_all.append(kpts_above_thresh_absolute)
@@ -96,6 +101,7 @@ def movenet(image, preds, inputdimensions):
 
 def openpose(image, preds, inputdimensions):
     # image = image.reshape([1, 432, 368, 3])
+    image = np.squeeze(image)
 
     heatmaps, pafs = preds[0, :, :, :19], preds[0, :, :, 19:]
     heatmaps = heatmaps.numpy()
@@ -105,6 +111,8 @@ def openpose(image, preds, inputdimensions):
     # apply non maximum suppression to the heatmap :
     img_copied = np.copy(image)
     image_h, image_w = img_copied.shape[:2]
+    # image_h, image_w = inputdimensions
+
     centers = {}
     keypoints_xy = np.zeros((19, 2))
     visibilities = []
@@ -124,6 +132,8 @@ def openpose(image, preds, inputdimensions):
             visibilities.append(1)
     # convert keypoints to numpy array of shape (17,2)
     keypoints_xy = np.array(keypoints_xy)
+    keypoints_xy[:, 0] = (keypoints_xy[:, 0] / image_w)
+    keypoints_xy[:, 1] = (keypoints_xy[:, 1] / image_h)
     return keypoints_xy, visibilities
     # line integral to get the score of the connection :
 
@@ -145,3 +155,27 @@ def posenet(heatmaps, offsets, image, output_stride):
         visible_kps[i, 0] = 1 if np.max(joint_heatmap) > 0.1 else 0
 
     return pose_kps, visible_kps
+
+
+def resize_image_and_keypoints(image, keypoints, target_size):
+    image = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
+    original_height, original_width = float(image.shape[0]), float(image.shape[1])
+    target_height, target_width = float(target_size[0]), float(target_size[1])
+
+    # Resize image
+    resized_image = tf.image.resize_with_pad(image, int(target_height), int(target_width))
+    scale = max(original_height / target_height, original_width / target_width)
+
+    # Calculate padding
+    pad_x = (target_width - original_width / scale) / 2
+    pad_y = (target_height - original_height / scale) / 2
+
+    # New keypoints list
+    new_keypoints = keypoints.copy()
+    new_keypoints[:, 0] = (new_keypoints[:, 0] ) / scale + pad_x
+    new_keypoints[:, 1] = (new_keypoints[:, 1] ) / scale + pad_y
+
+    return resized_image, new_keypoints
+
+# image is in image shape
+#
