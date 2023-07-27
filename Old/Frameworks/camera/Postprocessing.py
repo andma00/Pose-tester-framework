@@ -1,6 +1,7 @@
 import numpy as np
 import tensorflow as tf
 import cv2
+import Old.Frameworks.camera.Preprocessing as Preprocessing
 
 from Old.Frameworks.camera import Openpose
 
@@ -53,31 +54,11 @@ def normalizeKeypoints(keypoints, frame):
     shaped = np.squeeze(np.multiply(keypoints, [x, y]))
 
     return shaped
+def movenet(model,image,groundtruth, inputdimensions):
+    groundtruth = resize_image_and_keypoints(image,groundtruth,inputdimensions)
+    padded_image = Preprocessing.movenet(image)
+    preds = model.get_preds(padded_image)
 
-
-def normalize_keypoints(keypoints, image_width, image_height):
-    normalized_keypoints = np.zeros_like(keypoints)
-
-    for i in range(len(keypoints)):
-        x = keypoints[i][0]
-        y = keypoints[i][1]
-        aspect_ratio = image_height / image_width
-
-        # Normalize X and Y coordinates
-        normalized_x = x / 255.0 * image_width * aspect_ratio - (aspect_ratio - 1) / 2 * image_width
-        normalized_y = y / 255.0 * image_height
-
-        normalized_keypoints[i][0] = normalized_x
-        normalized_keypoints[i][1] = normalized_y
-
-    return normalized_keypoints
-
-
-def sigmoid(x):
-    return 1 / (1 + np.exp(-x))
-
-
-def movenet(image, preds, inputdimensions):
     keypoints_all = []
     kpts_scores = []
     num_instances, _, _, _ = preds.shape
@@ -96,12 +77,15 @@ def movenet(image, preds, inputdimensions):
         keypoints_xy = np.concatenate(keypoints_all, axis=0)
     else:
         keypoints_xy = np.zeros((0, 17, 2))
-    return keypoints_xy, kpts_scores
+    return keypoints_xy, kpts_scores, padded_image, groundtruth
 
 
-def openpose(image, preds, inputdimensions):
+def openpose(model,image,groundtruth, inputdimensions):
+    groundtruth = resize_image_and_keypoints(image,groundtruth,inputdimensions)
+    padded_image = Preprocessing.openpose(image)
+    preds = model.get_preds(padded_image)
+
     # image = image.reshape([1, 432, 368, 3])
-    image = np.squeeze(image)
 
     heatmaps, pafs = preds[0, :, :, :19], preds[0, :, :, 19:]
     heatmaps = heatmaps.numpy()
@@ -109,7 +93,7 @@ def openpose(image, preds, inputdimensions):
     humans = Openpose.estimate_pose(heatmaps, pafs)
 
     # apply non maximum suppression to the heatmap :
-    img_copied = np.copy(image)
+    img_copied = np.copy(padded_image)
     image_h, image_w = img_copied.shape[:2]
     # image_h, image_w = inputdimensions
 
@@ -134,7 +118,7 @@ def openpose(image, preds, inputdimensions):
     keypoints_xy = np.array(keypoints_xy)
     keypoints_xy[:, 0] = (keypoints_xy[:, 0] / image_w)
     keypoints_xy[:, 1] = (keypoints_xy[:, 1] / image_h)
-    return keypoints_xy, visibilities
+    return keypoints_xy, visibilities, padded_image, groundtruth
     # line integral to get the score of the connection :
 
 
@@ -158,12 +142,11 @@ def posenet(heatmaps, offsets, image, output_stride):
 
 
 def resize_image_and_keypoints(image, keypoints, target_size):
-    image = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
     original_height, original_width = float(image.shape[0]), float(image.shape[1])
     target_height, target_width = float(target_size[0]), float(target_size[1])
 
     # Resize image
-    resized_image = tf.image.resize_with_pad(image, int(target_height), int(target_width))
+    #resized_image = tf.image.resize_with_pad(image, int(target_height), int(target_width))
     scale = max(original_height / target_height, original_width / target_width)
 
     # Calculate padding
@@ -175,7 +158,7 @@ def resize_image_and_keypoints(image, keypoints, target_size):
     new_keypoints[:, 0] = (new_keypoints[:, 0] ) / scale + pad_x
     new_keypoints[:, 1] = (new_keypoints[:, 1] ) / scale + pad_y
 
-    return resized_image, new_keypoints
+    return new_keypoints
 
 # image is in image shape
 #

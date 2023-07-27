@@ -27,7 +27,7 @@ class Mediapipe:
         self.stopwatch = Stopwatch('MediaPipe')
 
     def run(self, image):
-        image = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
+        #image = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
 
         mp_image = mp.Image(image_format=mp.ImageFormat.SRGB, data=image)
         pose_result = None
@@ -83,7 +83,7 @@ class Mediapipe:
 
 
 
-    def normalizedLandmarksToArray(landmarks, image):
+    def normalizedLandmarksToArray(self,landmarks, image):
         width = image.shape[1]
         height = image.shape[0]
         array = []

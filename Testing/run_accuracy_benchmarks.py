@@ -4,8 +4,8 @@ import Old.Frameworks.camera.Postprocessing as Postprocessing
 from Old.Frameworks.camera import Constants, Preprocessing
 from Old.Frameworks.camera.OtherBenchmark import OtherBenchmark
 from Testing.Mediapipe.Mediapipe import Mediapipe
-#from Testing.YOLO import YOLO
-#from Testing.detectronPose import DetectronPose
+from Testing.YOLO.YOLO import YOLObench
+from Testing.detectronPose import DetectronPose
 from Testing.LightweightOpenpose.LWOpenpose import LWOpenpose
 import Testing.fastposeTest as fastposeTest
 import deeplake
@@ -16,7 +16,6 @@ DATASET_POINTS = Constants.LSP
 DATASET_EDGES = Constants.LSP_EDGES
 DATASET_DEVIATION = Constants.LSP_DEVIATION
 
-# posenet = OtherBenchmark('PoseNet','models/posenet_mobilenet_v1_100_257x257_multi_kpt_stripped.tflite',[257, 257],[1, 9, 17, 9],Constants.MOVENET_EDGES,DATASET_EDGES,Constants.POSENET,DATASET_POINTS,DATASET_DEVIATION)
 openpose = OtherBenchmark(
     'OpenPose',
     '/home/andreas/PycharmProjects/pythonProject2/Testing/models/openpose_ildoonet.tflite',
@@ -54,7 +53,7 @@ mediapipe = OtherBenchmark(
 )
 
 yolo = OtherBenchmark(
-    'YOLO',
+    'YOLO v8',
     '',
     [640, 320],
     [1, 17, 2],
@@ -103,44 +102,50 @@ fastpose = OtherBenchmark(
 
 
 sample_amount = 500
-#random.seed(1337)
+random.seed(0)
 oks_threshold = 0.5
 rando = random.randrange(0, 1000)
 # rando = [400]
 # rando = random.sample(range(0, 999), sample_amount)
 
-ds = deeplake.load("hub://activeloop/lsp-test")
-image = ds.images[rando].numpy()
-groundtruth = ds.keypoints[rando].numpy()
+#ds = deeplake.load("hub://activeloop/lsp-test")
+#image = ds.images[rando].numpy()
+#groundtruth = ds.keypoints[rando].numpy()
 
 
 # TODO this proves that the model output doesnt scale with width
-#image = cv2.imread('/home/andreas/PycharmProjects/pythonProject2/Old/Frameworks/footage/test_image3.jpg')
-#groundtruth = np.random.rand(14, 3) * np.array([image.shape[1], image.shape[0],1])
+image = cv2.imread('/home/andreas/PycharmProjects/pythonProject2/Old/Frameworks/footage/test_image5.jpg')
+groundtruth = np.random.rand(14, 3) * np.array([image.shape[1], image.shape[0],1])
 
 groundtruth = groundtruth.astype(np.float32)
-groundtruth /= 1.75
+#groundtruth /= 1.75
 
-# preds = posenet.get_preds_verbose(Preprocessing.posenet(image))
-# keypoints, visibility = Postprocessing.posenet(preds[0],preds[1],image,8)
-# posenet.infer_image(image, groundtruth, keypoints)
+image = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
 
-#padded_image = Preprocessing.openpose(image)
-padded_image,groundtruth = Postprocessing.resize_image_and_keypoints(image,groundtruth,[368,432])
+#keypoints, visibility, padded_image,groundtruth = Postprocessing.openpose(openpose,image ,groundtruth, [368, 432])
+#openpose.infer_image(padded_image, groundtruth, keypoints, True, oks_threshold)
 
-preds = openpose.get_preds(padded_image)
-keypoints, visibility = Postprocessing.openpose(padded_image, preds, [368, 432])
-openpose.infer_image(padded_image, groundtruth, keypoints, True, oks_threshold)
+#keypoints, visibility, padded_image,groundtruth = Postprocessing.movenet(movenet, image,groundtruth,[192,192])
+#movenet.infer_image(padded_image, groundtruth, keypoints,True,oks_threshold)
 
-# preds = movenet.get_preds(Preprocessing.movenet(image))
-# keypoints, visibility = Postprocessing.movenet(image,preds,[192,192])
-# movenet.infer_image(image, groundtruth, keypoints,True,oks_threshold)
+#lwopenpose = LWOpenpose()
+#keypoints = lwopenpose.run_image(image)
+#LWOpenPose.infer_image(image, groundtruth, keypoints, True, oks_threshold)
+#
+#mediapipeObject = Mediapipe()
+#keypoints = mediapipeObject.run(image)
+#mediapipe.infer_image(image, groundtruth, keypoints, True, oks_threshold)
+#
+#yoloBench = YOLObench()
+#keypoints = yoloBench.run(image)
+#yolo.infer_image(image, groundtruth, keypoints, True, oks_threshold)
 
-# lwopenpose = LWOpenpose()
-# keypoints = lwopenpose.run_image(image)
-# LWOpenPose.infer_image(image, groundtruth, keypoints, True, oks_threshold)
+keypoints = DetectronPose.run(image)
+detectron.infer_image(image, groundtruth, keypoints, True, oks_threshold)
 
-# mediapipeObject = Mediapipe()
+keypoints = fastposeTest.run(image)
+fastpose.infer_image(image, groundtruth, keypoints, True, oks_threshold)
+#print(keypoints)
 
 # for i in rando:
 #     print(f'Image {i}')
@@ -150,14 +155,11 @@ openpose.infer_image(padded_image, groundtruth, keypoints, True, oks_threshold)
 #     keypoints = mediapipeObject.run(image)
 #     mediapipe.infer_image(image, groundtruth, keypoints, False, oks_threshold)
 #     print(f'average precision for mediapipe  :{mediapipe.getMeanAveragePrecision()}')
-
-# keypoints = YOLO.run(image)
-# yolo.infer_image(image, groundtruth, keypoints)
-# print(f'average precision for yolo  :{yolo.getMeanAveragePrecision()}')
-
-# keypoints = DetectronPose.run(image)
-# detectron.infer_image(image, groundtruth, keypoints)
+#
+# mediapipe.drawPrecisionGraph()
+#print(f'average precision for yolo  :{yolo.getMeanAveragePrecision()}')
 
 
-# keypoints = fastposeTest.run(image)
-# print(keypoints)
+# preds = posenet.get_preds_verbose(Preprocessing.posenet(image))
+# keypoints, visibility = Postprocessing.posenet(preds[0],preds[1],image,8)
+# posenet.infer_image(image, groundtruth, keypoints)

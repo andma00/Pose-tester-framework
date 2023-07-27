@@ -5,7 +5,6 @@ CUDA_VERSION = torch.__version__.split("+")[-1]
 print("torch: ", TORCH_VERSION, "; cuda: ", CUDA_VERSION)
 print("detectron2:", detectron2.__version__)
 
-import detectron2
 from detectron2.utils.logger import setup_logger
 
 setup_logger()

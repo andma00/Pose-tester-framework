@@ -1,6 +1,10 @@
 import numpy as np
 import tensorflow as tf
 import cv2
+from matplotlib import pyplot as plt
+
+from Old.Frameworks.camera.Benchmark import HWMonitor
+from Testing.Stopwatch import Stopwatch
 
 
 class OtherBenchmark:
@@ -138,47 +142,22 @@ class OtherBenchmark:
             normalized_keypoints = self.ToImageSpace(width, height, ordered_kpts)
             self.drawPose(groundtruth, image, normalized_keypoints, ordered_kpts)
 
-
-    def drawPose(self, groundtruth, image, normalized_keypoints, ordered_kpts):
-        self.drawKeypoints(len(ordered_kpts), groundtruth, image, normalized_keypoints)
-        cv2.imshow(f"Model:{self.modelname} ", image)
-        cv2.waitKey(0)
-
-    def drawKeypoints(self, amount_keypoints, groundtruth_normalized, image, ordered_kpts):
-        groundtruth_annotation = groundtruth_normalized.astype(int)
-        predict_annotation = ordered_kpts.astype(int)
-        for i in range(amount_keypoints):
-            truth_pair = self.DATASET_EDGES[i]
-
-            if truth_pair[0] >= amount_keypoints or truth_pair[1] >= amount_keypoints:
-                #print(f"Groundtruth keypoint pair omitted: {truth_pair}")
+    def infer_video(self,video):
+        cap = cv2.VideoCapture(video)
+        stopwatch = Stopwatch(self.modelname)
+        hwmonitor = HWMonitor(self.modelname)
+        while cap.isOpened():
+            ret, frame = cap.read()
+            if ret:
+                stopwatch.start()
+                hwmonitor.run()
+                self.get_preds(frame)
+                stopwatch.stop()
+            else:
                 break
-            else:
-                # Groundtruth is blue
-                cv2.line(image, groundtruth_annotation[truth_pair[0]], groundtruth_annotation[truth_pair[1]],
-                         (255, 0, 0),
-                         thickness=1)
-
-            model_pair = self.DATASET_EDGES[i]
-
-            if model_pair[0] >= amount_keypoints or model_pair[1] >= amount_keypoints:
-                print(f"Predicted keypoint pair omitted: {model_pair}")
-            else:
-                # bgr
-                # Prediction is green
-                jointOrigin = predict_annotation[model_pair[0]]
-                jointTarget = predict_annotation[model_pair[1]]
-
-                cv2.line(image, jointOrigin, jointTarget, (0, 255, 0),
-                         thickness=1)
-                # annotate keypoints :
-                cv2.putText(image, f"{model_pair[0]}", jointOrigin, cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 255, 0), 1)
-                cv2.putText(image, f"{model_pair[1]}", jointTarget, cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 255, 0), 1)
-                print(f"joint origin {model_pair[0]} : {jointOrigin}")
-                print(f"joint target {model_pair[1]} : {jointTarget}")
-
-    def run_benchmark(self, image):
-        self.infer_image(image)
+        cap.release()
+        stopwatch.evaluate()
+        hwmonitor.evaluate()
 
     # Object Keypoint Similarity (OKS)
     def oks(self, gt, pt, visibility, image, deviation_constants):
@@ -224,5 +203,53 @@ class OtherBenchmark:
         # return area of bounding box divided by image area
         return (widthAbs * image.shape[1] * heightAbs * image.shape[0]) / imageArea
 
+    def drawPrecisionGraph(self):
+        plt.plot(self.precision)
+        plt.ylabel('Precision')
+        plt.xlabel('Image')
+        plt.show()
     def drawBoundingBox(self, image, bbox):
         cv2.rectangle(image, (bbox[0], bbox[1]), (bbox[2], bbox[3]), (0, 255, 255), thickness=1)
+
+    def drawPose(self, groundtruth, image, normalized_keypoints, ordered_kpts):
+        self.drawKeypoints(len(ordered_kpts), groundtruth, image, normalized_keypoints)
+        cv2.imshow(f"Model:{self.modelname} ", image)
+        cv2.waitKey(5)
+
+    def drawKeypoints(self, amount_keypoints, groundtruth_normalized, image, ordered_kpts):
+        groundtruth_annotation = groundtruth_normalized.astype(int)
+        predict_annotation = ordered_kpts.astype(int)
+        for i in range(amount_keypoints):
+            truth_pair = self.DATASET_EDGES[i]
+
+            if truth_pair[0] >= amount_keypoints or truth_pair[1] >= amount_keypoints:
+                #print(f"Groundtruth keypoint pair omitted: {truth_pair}")
+                break
+            else:
+                # Groundtruth is blue
+                cv2.line(image, groundtruth_annotation[truth_pair[0]], groundtruth_annotation[truth_pair[1]],
+                         (255, 0, 0),
+                         thickness=1)
+
+            model_pair = self.DATASET_EDGES[i]
+
+            if model_pair[0] >= amount_keypoints or model_pair[1] >= amount_keypoints:
+                print(f"Predicted keypoint pair omitted: {model_pair}")
+            else:
+                # bgr
+                # Prediction is green
+                jointOrigin = predict_annotation[model_pair[0]]
+                jointTarget = predict_annotation[model_pair[1]]
+
+                cv2.line(image, jointOrigin, jointTarget, (0, 255, 0),
+                         thickness=1)
+                # annotate keypoints :
+                #cv2.putText(image, f"{model_pair[0]}", jointOrigin, cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 255, 0), 1)
+                #cv2.putText(image, f"{model_pair[1]}", jointTarget, cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 255, 0), 1)
+                #print(f"joint origin {model_pair[0]} : {jointOrigin}")
+                #print(f"joint target {model_pair[1]} : {jointTarget}")
+    def drawPose(self, groundtruth, image, normalized_keypoints, ordered_kpts):
+        self.drawKeypoints(len(ordered_kpts), groundtruth, image, normalized_keypoints)
+        cv2.imshow(f"Model:{self.modelname} ", image)
+        cv2.waitKey(0)
+
