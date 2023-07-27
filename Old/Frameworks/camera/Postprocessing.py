@@ -21,7 +21,11 @@ def bounding_box(image, keypoints):
     return min_x, min_y, max_x, max_y
 
 
-def blazepose(image, preds, inputdimensions):
+def blazepose(model,image,groundtruth, inputdimensions):
+    groundtruth = resize_image_and_keypoints(image,groundtruth,inputdimensions)
+    padded_image = Preprocessing.movenet(image)
+    preds = model.get_preds(padded_image)
+
     width = image.shape[1]
     height = image.shape[0]
 
@@ -40,7 +44,7 @@ def blazepose(image, preds, inputdimensions):
     kpts = normalizeKeypoints(kpts, image)
     # kpts = normalize_keypoints(kpts, width, height)
 
-    return np.array(kpts), np.array(visibilities)
+    return np.array(kpts), np.array(visibilities), padded_image, groundtruth
 
 
 # X, Y screen projected coordinates are local to the

@@ -8,7 +8,7 @@ from Testing.Stopwatch import Stopwatch
 
 
 class OtherBenchmark:
-    def __init__(self, modelname, modelpath, inputdimensions, outputShape, modeledges, datasetedges, modelparse,
+    def __init__(self, modelname, modelpath, inputdimensions, outputShape, modeledges, modelparse, datasetedges,
                  datasetparse, deviationsigmas):
         self.ITERATIONS = 60
         self.modelname = modelname
@@ -25,6 +25,7 @@ class OtherBenchmark:
         self.PARSE_DATASET = datasetparse
         self.DEVIATION_SIGMAS = deviationsigmas
         self.precision = []
+        self.map = []
 
     def get_preds(self, image):
 
@@ -96,27 +97,29 @@ class OtherBenchmark:
 
     def getMeanAveragePrecision(self):
         return np.mean(self.precision)
-    def infer_image(self, image, groundtruth, keypoints, draw,oks_threshold):
+
+    def infer_image(self, image, groundtruth, keypoints, draw, oks_threshold):
         image = np.squeeze(image)
-        image  = image/ 255.0
+        image = image / 255.0
         width = image.shape[1]
         height = image.shape[0]
 
-        #image = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
+        # image = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
         # compare AP for visibility
         # TODO convert keypoint coord space to image coord space
 
         ordered_kpts = self.reorder(self.PARSE_MODEL, self.PARSE_DATASET, keypoints)
 
         visibility = groundtruth[:, 2]
-        groundtruth = groundtruth[:,:2]
+        groundtruth = groundtruth[:, :2]
 
-        #groundtruth = self.ToImageSpace(width, height, groundtruth)
+        # groundtruth = self.ToImageSpace(width, height, groundtruth)
 
         amount_keypoints = len(self.PARSE_DATASET)
 
         ordered_kpts = ordered_kpts[:amount_keypoints]
         groundtruth_normalized = groundtruth[:amount_keypoints]
+        # groundtruth_normalized = self.FromImageSpace(width, height, groundtruth_normalized)
         visibility = visibility[:amount_keypoints]
 
         newindices = self.remove_negatives(ordered_kpts)
@@ -126,11 +129,11 @@ class OtherBenchmark:
         sigmas = sigmas[newindices]
         visibility = visibility[newindices]
 
-        #print(f"ordered keypoints: {ordered_kpts}")
-        #print(f"groundtruth: {groundtruth_normalized}")
+        # print(f"ordered keypoints: {ordered_kpts}")
+        # print(f"groundtruth: {groundtruth_normalized}")
 
         oks = self.oks(groundtruth_normalized, ordered_kpts, visibility, image, sigmas)
-        #print(f"OKS: {oks}")
+        print(f"OKS: {oks}")
 
         # get average precision from oks :
         if oks > oks_threshold:
@@ -142,7 +145,9 @@ class OtherBenchmark:
             normalized_keypoints = self.ToImageSpace(width, height, ordered_kpts)
             self.drawPose(groundtruth, image, normalized_keypoints, ordered_kpts)
 
-    def infer_video(self,video):
+        self.map.append(self.getMeanAveragePrecision())
+
+    def infer_video(self, video):
         cap = cv2.VideoCapture(video)
         stopwatch = Stopwatch(self.modelname)
         hwmonitor = HWMonitor(self.modelname)
@@ -151,8 +156,13 @@ class OtherBenchmark:
             if ret:
                 stopwatch.start()
                 hwmonitor.run()
-                self.get_preds(frame)
+                self.get_preds(tf.image.resize_with_pad(frame, 192, 192))
                 stopwatch.stop()
+                cv2.putText(frame, str(int(stopwatch.getcurrentLatency()*1000)), (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 0, 255), 2)
+                cv2.imshow("frame", frame)
+
+                if cv2.waitKey(1) & 0xFF == ord('q'):
+                    break
             else:
                 break
         cap.release()
@@ -162,6 +172,7 @@ class OtherBenchmark:
     # Object Keypoint Similarity (OKS)
     def oks(self, gt, pt, visibility, image, deviation_constants):
 
+        gt = self.FromImageSpace(image.shape[1], image.shape[0], gt)
         bbox = np.array([pt[:, 0].min(), pt[:, 1].min(), pt[:, 0].max(), pt[:, 1].max()]).astype(int)
         # draw bounding box around keypoints
         self.drawBoundingBox(image, bbox)
@@ -172,21 +183,21 @@ class OtherBenchmark:
         # The object scale
         # You might need a dynamic value for the object scale
         SCALE = self.calcScale(gt[:, 0], gt[:, 1], image)
-        #print(f"Scale: {SCALE}")
+        # print(f"Scale: {SCALE}")
 
         # Compute the L2/Euclidean Distance
         distances = np.linalg.norm(pt - gt, axis=-1)
-        #print(f"Distances: {distances}")
+        # print(f"Distances: {distances}")
         # Compute the exponential part of the equation
         exp_vector = np.exp(-(distances ** 2) / (2 * (SCALE ** 2) * (KAPPA ** 2)))
-        #print(f"Exp Vector: {exp_vector}")
+        # print(f"Exp Vector: {exp_vector}")
         # The numerator expression
         # dot so to add the exponent part of the formula depending on visibility
         numerator = np.dot(exp_vector, visibility.astype(bool).astype(int))
-        #print(f"Numerator: {numerator}")
+        # print(f"Numerator: {numerator}")
         # The denominator expression
         denominator = np.sum(visibility.astype(bool).astype(int))
-        #print(f"Denominator: {denominator}")
+        # print(f"Denominator: {denominator}")
 
         return numerator / denominator
 
@@ -198,16 +209,20 @@ class OtherBenchmark:
         # draw bounding box around keypoints
         # self.drawBoundingBox(image, bbox)
 
-        #print(f"width : {widthAbs}")
-        #print(f"height : {heightAbs}")
+        # print(f"width : {widthAbs}")
+        # print(f"height : {heightAbs}")
         # return area of bounding box divided by image area
         return (widthAbs * image.shape[1] * heightAbs * image.shape[0]) / imageArea
 
     def drawPrecisionGraph(self):
-        plt.plot(self.precision)
-        plt.ylabel('Precision')
+        plt.plot(self.map)
+        plt.ylabel('mAP')
         plt.xlabel('Image')
+        # show final value :
+        plt.title(f"Model: {self.modelname} mAP: {self.getMeanAveragePrecision()}")
         plt.show()
+        print(self.precision)
+
     def drawBoundingBox(self, image, bbox):
         cv2.rectangle(image, (bbox[0], bbox[1]), (bbox[2], bbox[3]), (0, 255, 255), thickness=1)
 
@@ -223,7 +238,7 @@ class OtherBenchmark:
             truth_pair = self.DATASET_EDGES[i]
 
             if truth_pair[0] >= amount_keypoints or truth_pair[1] >= amount_keypoints:
-                #print(f"Groundtruth keypoint pair omitted: {truth_pair}")
+                # print(f"Groundtruth keypoint pair omitted: {truth_pair}")
                 break
             else:
                 # Groundtruth is blue
@@ -244,12 +259,12 @@ class OtherBenchmark:
                 cv2.line(image, jointOrigin, jointTarget, (0, 255, 0),
                          thickness=1)
                 # annotate keypoints :
-                #cv2.putText(image, f"{model_pair[0]}", jointOrigin, cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 255, 0), 1)
-                #cv2.putText(image, f"{model_pair[1]}", jointTarget, cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 255, 0), 1)
-                #print(f"joint origin {model_pair[0]} : {jointOrigin}")
-                #print(f"joint target {model_pair[1]} : {jointTarget}")
+                # cv2.putText(image, f"{model_pair[0]}", jointOrigin, cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 255, 0), 1)
+                # cv2.putText(image, f"{model_pair[1]}", jointTarget, cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 255, 0), 1)
+                # print(f"joint origin {model_pair[0]} : {jointOrigin}")
+                # print(f"joint target {model_pair[1]} : {jointTarget}")
+
     def drawPose(self, groundtruth, image, normalized_keypoints, ordered_kpts):
         self.drawKeypoints(len(ordered_kpts), groundtruth, image, normalized_keypoints)
         cv2.imshow(f"Model:{self.modelname} ", image)
         cv2.waitKey(0)
-

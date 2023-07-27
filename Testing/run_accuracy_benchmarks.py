@@ -22,8 +22,8 @@ openpose = OtherBenchmark(
     [368, 432],
     [1, 46, 54, 57],
     Constants.OPENPOSE_EDGES,
-    DATASET_EDGES,
     Constants.OPENPOSE,
+    DATASET_EDGES,
     DATASET_POINTS,
     DATASET_DEVIATION
 )
@@ -34,20 +34,31 @@ movenet = OtherBenchmark(
     [192, 192],
     [1, 1, 17, 3],
     Constants.MOVENET_EDGES,
-    DATASET_EDGES,
     Constants.MOVENET,
+    DATASET_EDGES,
+    DATASET_POINTS,
+    DATASET_DEVIATION
+)
+blazepose = OtherBenchmark(
+    'MediaPipe (BlazePose)',
+    '/home/andreas/PycharmProjects/pythonProject2/Testing/models/blazepose_model_lite_float32.tflite',
+    [256, 256],
+    [1, 195],
+    Constants.BLAZEPOSE_EDGES,
+    Constants.BLAZEPOSE,
+    DATASET_EDGES,
     DATASET_POINTS,
     DATASET_DEVIATION
 )
 
 mediapipe = OtherBenchmark(
     'MediaPipe (BlazePose)',
-    '/home/andreas/PycharmProjects/pythonProject2/Testing/models/blazepose_model_lite_float32.tflite',
+    '',
     [256, 256],
     [1, 195],
     Constants.BLAZEPOSE_EDGES,
-    DATASET_EDGES,
     Constants.BLAZEPOSE,
+    DATASET_EDGES,
     DATASET_POINTS,
     DATASET_DEVIATION
 )
@@ -58,8 +69,8 @@ yolo = OtherBenchmark(
     [640, 320],
     [1, 17, 2],
     Constants.COCO_EDGES,
-    DATASET_EDGES,
     Constants.COCO,
+    DATASET_EDGES,
     DATASET_POINTS,
     DATASET_DEVIATION
 )
@@ -70,57 +81,35 @@ detectron = OtherBenchmark(
     [640, 320],
     [1, 17, 2],
     Constants.COCO_EDGES,
-    DATASET_EDGES,
     Constants.COCO,
-    DATASET_POINTS,
-    DATASET_DEVIATION
-)
-
-LWOpenPose = OtherBenchmark(
-    'Lightweight OpenPose',
-    '',
-    [256, 256],
-    [17, 2],
-    Constants.OPENPOSE_EDGES,
     DATASET_EDGES,
-    Constants.OPENPOSE,
     DATASET_POINTS,
     DATASET_DEVIATION
 )
 
-fastpose = OtherBenchmark(
-    'FastPose',
-    '',
-    [256, 256],
-    [17, 2],
-    Constants.OPENPOSE_EDGES,
-    DATASET_EDGES,
-    Constants.OPENPOSE,
-    DATASET_POINTS,
-    DATASET_DEVIATION
+LWOpenPose = OtherBenchmark('Lightweight OpenPose','',
+    [256, 256],[17, 2],
+    Constants.OPENPOSE_EDGES,Constants.OPENPOSE,
+    DATASET_EDGES,DATASET_POINTS,DATASET_DEVIATION
 )
 
 
-sample_amount = 500
-random.seed(0)
-oks_threshold = 0.5
-rando = random.randrange(0, 1000)
+sample_amount = 10
+random.seed(1)
+oks_thresholds = [0.05,0.5,0.95]
+#rando = random.randrange(0, 1000)
 # rando = [400]
-# rando = random.sample(range(0, 999), sample_amount)
+rando = random.sample(range(0, 999), sample_amount)
 
-#ds = deeplake.load("hub://activeloop/lsp-test")
+ds = deeplake.load("hub://activeloop/lsp-test")
 #image = ds.images[rando].numpy()
 #groundtruth = ds.keypoints[rando].numpy()
 
 
 # TODO this proves that the model output doesnt scale with width
-image = cv2.imread('/home/andreas/PycharmProjects/pythonProject2/Old/Frameworks/footage/test_image5.jpg')
-groundtruth = np.random.rand(14, 3) * np.array([image.shape[1], image.shape[0],1])
+#image = cv2.imread('/home/andreas/PycharmProjects/pythonProject2/Old/Frameworks/footage/test_image5.jpg')
+#groundtruth = np.random.rand(14, 3) * np.array([image.shape[1], image.shape[0],1])
 
-groundtruth = groundtruth.astype(np.float32)
-#groundtruth /= 1.75
-
-image = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
 
 #keypoints, visibility, padded_image,groundtruth = Postprocessing.openpose(openpose,image ,groundtruth, [368, 432])
 #openpose.infer_image(padded_image, groundtruth, keypoints, True, oks_threshold)
@@ -132,7 +121,6 @@ image = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
 #keypoints = lwopenpose.run_image(image)
 #LWOpenPose.infer_image(image, groundtruth, keypoints, True, oks_threshold)
 #
-#mediapipeObject = Mediapipe()
 #keypoints = mediapipeObject.run(image)
 #mediapipe.infer_image(image, groundtruth, keypoints, True, oks_threshold)
 #
@@ -140,23 +128,32 @@ image = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
 #keypoints = yoloBench.run(image)
 #yolo.infer_image(image, groundtruth, keypoints, True, oks_threshold)
 
-keypoints = DetectronPose.run(image)
-detectron.infer_image(image, groundtruth, keypoints, True, oks_threshold)
+#keypoints = DetectronPose.run(image)
+#detectron.infer_image(image, groundtruth, keypoints, True, oks_threshold)
 
-keypoints = fastposeTest.run(image)
-fastpose.infer_image(image, groundtruth, keypoints, True, oks_threshold)
-#print(keypoints)
+#keypoints, visibility, padded_image,groundtruth = Postprocessing.blazepose(blazepose, image,groundtruth,[256,256])
+#blazepose.infer_image(padded_image, groundtruth, keypoints,True,oks_thresholds[1])
 
-# for i in rando:
-#     print(f'Image {i}')
-#     image = ds.images[i].numpy()
-#     groundtruth = ds.keypoints[i].numpy()
-#
-#     keypoints = mediapipeObject.run(image)
-#     mediapipe.infer_image(image, groundtruth, keypoints, False, oks_threshold)
-#     print(f'average precision for mediapipe  :{mediapipe.getMeanAveragePrecision()}')
-#
-# mediapipe.drawPrecisionGraph()
+
+def preprocess_dataset(i):
+    image = ds.images[i].numpy()
+    groundtruth = ds.keypoints[i].numpy()
+    groundtruth = groundtruth.astype(np.float32)
+    groundtruth /= 1.75
+    image = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
+
+    return image, groundtruth
+
+mediapipeObject = Mediapipe()
+
+for i in rando:
+    print(f'Image {i}')
+    image, groundtruth = preprocess_dataset(i)
+
+    keypoints = mediapipeObject.run(image)
+    mediapipe.infer_image(image, groundtruth, keypoints, True, oks_thresholds[1])
+    #print(f'average precision for mediapipe  :{mediapipe.getMeanAveragePrecision()}')
+mediapipe.drawPrecisionGraph()
 #print(f'average precision for yolo  :{yolo.getMeanAveragePrecision()}')
 
 

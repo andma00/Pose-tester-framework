@@ -25,6 +25,7 @@ class Mediapipe:
             min_pose_presence_confidence=0.5)
         self.hwmon = HWMonitor('MediaPipe')
         self.stopwatch = Stopwatch('MediaPipe')
+        self.pose_landmarker = self.PoseLandmarker.create_from_options(self.options)
 
     def run(self, image):
         #image = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
@@ -32,8 +33,7 @@ class Mediapipe:
         mp_image = mp.Image(image_format=mp.ImageFormat.SRGB, data=image)
         pose_result = None
 
-        with self.PoseLandmarker.create_from_options(self.options) as pose_landmarker:
-            pose_result = pose_landmarker.detect(mp_image)
+        pose_result = self.pose_landmarker.detect(mp_image)
 
         # landmarks = pose_result.pose_landmarks
         if len(pose_result.pose_landmarks) == 0:
@@ -46,34 +46,33 @@ class Mediapipe:
 
     def run_video(self, video_path):
         cap = cv2.VideoCapture(video_path)
-        with self.PoseLandmarker.create_from_options(self.options) as pose_landmarker:
-            while cap.isOpened():
-                success, image = cap.read()
-                if not success:
-                    print("Video ended")
-                    break
-                #image = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
-                timestamp = cap.get(cv2.CAP_PROP_POS_MSEC)
-                self.stopwatch.start()
+        while cap.isOpened():
+            success, image = cap.read()
+            if not success:
+                print("Video ended")
+                break
+            #image = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
+            timestamp = cap.get(cv2.CAP_PROP_POS_MSEC)
+            self.stopwatch.start()
 
-                mp_image = mp.Image(image_format=mp.ImageFormat.SRGB, data=image)
-                pose_result = None
+            mp_image = mp.Image(image_format=mp.ImageFormat.SRGB, data=image)
+            pose_result = None
 
-                pose_result = pose_landmarker.detect_for_video(mp_image, int(timestamp))
+            pose_result = self.pose_landmarker.detect_for_video(mp_image, int(timestamp))
 
-                # landmarks = pose_result.pose_landmarks
-                if len(pose_result.pose_landmarks) == 0:
-                    print("No landmarks found")
-                    return np.ones((33, 2))
+            # landmarks = pose_result.pose_landmarks
+            if len(pose_result.pose_landmarks) == 0:
+                print("No landmarks found")
+                return np.ones((33, 2))
 
-                self.hwmon.run()
-                self.stopwatch.stop()
+            self.hwmon.run()
+            self.stopwatch.stop()
 
-                cv2.putText(image, str(int(self.stopwatch.getcurrentLatency()*1000)), (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 0, 255), 2)
-                cv2.imshow('Frame', image)
+            cv2.putText(image, str(int(self.stopwatch.getcurrentLatency()*1000)), (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 0, 255), 2)
+            cv2.imshow('Frame', image)
 
-                if cv2.waitKey(1) & 0xFF == ord('q'):
-                    break
+            if cv2.waitKey(1) & 0xFF == ord('q'):
+                break
 
         cap.release()
         cv2.destroyAllWindows()
