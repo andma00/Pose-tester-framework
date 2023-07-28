@@ -23,7 +23,8 @@ def bounding_box(image, keypoints):
 
 def blazepose(model,image,groundtruth, inputdimensions):
     groundtruth = resize_image_and_keypoints(image,groundtruth,inputdimensions)
-    padded_image = Preprocessing.movenet(image)
+    image = image / 255.0
+    padded_image = Preprocessing.blazepose(image)
     preds = model.get_preds(padded_image)
 
     width = image.shape[1]

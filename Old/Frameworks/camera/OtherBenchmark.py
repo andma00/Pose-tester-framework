@@ -24,8 +24,10 @@ class OtherBenchmark:
         self.PARSE_MODEL = modelparse
         self.PARSE_DATASET = datasetparse
         self.DEVIATION_SIGMAS = deviationsigmas
-        self.precision = []
-        self.map = []
+        self.oks_thresholds = np.array([0.05, 0.5, 0.95])
+        # array of shape ( ,3)
+        self.precision = np.empty((0, 3))
+        self.map = np.empty((0, 3))
 
     def get_preds(self, image):
 
@@ -96,9 +98,9 @@ class OtherBenchmark:
         return normalizedArray
 
     def getMeanAveragePrecision(self):
-        return np.mean(self.precision)
+        return np.mean(self.precision, axis=0)
 
-    def infer_image(self, image, groundtruth, keypoints, draw, oks_threshold):
+    def infer_image(self, image, groundtruth, keypoints, draw):
         image = np.squeeze(image)
         image = image / 255.0
         width = image.shape[1]
@@ -136,16 +138,15 @@ class OtherBenchmark:
         print(f"OKS: {oks}")
 
         # get average precision from oks :
-        if oks > oks_threshold:
-            self.precision.append(1)
-        else:
-            self.precision.append(0)
+        # vs tack to vertically stack
+        self.precision = np.vstack((self.precision, oks > self.oks_thresholds)).astype(int)
+
         # match length of groundtruth to predictions
         if draw:
             normalized_keypoints = self.ToImageSpace(width, height, ordered_kpts)
             self.drawPose(groundtruth, image, normalized_keypoints, ordered_kpts)
 
-        self.map.append(self.getMeanAveragePrecision())
+        self.map = np.vstack((self.map, self.getMeanAveragePrecision()))
 
     def infer_video(self, video):
         cap = cv2.VideoCapture(video)
@@ -156,9 +157,10 @@ class OtherBenchmark:
             if ret:
                 stopwatch.start()
                 hwmonitor.run()
-                self.get_preds(tf.image.resize_with_pad(frame, 192, 192))
+                self.get_preds(tf.image.resize_with_pad(frame, self.inputdimensions[0], self.inputdimensions[1]))
                 stopwatch.stop()
-                cv2.putText(frame, str(int(stopwatch.getcurrentLatency()*1000)), (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 0, 255), 2)
+                cv2.putText(frame, str(int(stopwatch.getcurrentLatency() * 1000)), (10, 30), cv2.FONT_HERSHEY_SIMPLEX,
+                            1, (0, 0, 255), 2)
                 cv2.imshow("frame", frame)
 
                 if cv2.waitKey(1) & 0xFF == ord('q'):
@@ -214,14 +216,30 @@ class OtherBenchmark:
         # return area of bounding box divided by image area
         return (widthAbs * image.shape[1] * heightAbs * image.shape[0]) / imageArea
 
-    def drawPrecisionGraph(self):
-        plt.plot(self.map)
-        plt.ylabel('mAP')
-        plt.xlabel('Image')
-        # show final value :
-        plt.title(f"Model: {self.modelname} mAP: {self.getMeanAveragePrecision()}")
+    def drawGraphs(self):
+        # draw precision graph and mAP graph for every OKS threshold
+        # plt.figsize = (12, 8)
+        for i in range(len(self.oks_thresholds)):
+            plt.plot(self.map[:, i], label=f"mAP {self.oks_thresholds[i]}")
+            plt.annotate(f"mAP {self.oks_thresholds[i]}: {self.map[-1, i]}",
+                         xy=(0, 0)
+                         , xytext=(i * 100, 10),
+                         xycoords=('axes fraction', 'figure fraction'),
+                         textcoords='offset points')
+        plt.title(f"mAP for Model: {self.modelname}")
+        plt.legend()
+        plt.savefig(f"mAP_{self.modelname}.png")
         plt.show()
-        print(self.precision)
+
+        for i in range(len(self.oks_thresholds)):
+            plt.plot(self.precision[:, i], label=f"OKS {self.oks_thresholds[i]}")
+        plt.title(f"Precision for Model: {self.modelname}")
+        plt.legend()
+        plt.savefig(f"oks_{self.modelname}.png")
+        plt.show()
+
+        print(f"mAP: {self.map} for Model: {self.modelname}")
+        print(f"Precision: {self.precision} for Model: {self.modelname}")
 
     def drawBoundingBox(self, image, bbox):
         cv2.rectangle(image, (bbox[0], bbox[1]), (bbox[2], bbox[3]), (0, 255, 255), thickness=1)

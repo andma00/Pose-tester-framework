@@ -5,11 +5,9 @@ import numpy as np
 
 def blazepose(image):
     #image = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
-    image = tf.image.resize_with_pad(np.expand_dims(image, axis=0),
+    image = tf.image.resize_with_pad(image,
                                      256,
                                      256).numpy()
-    # image = tf.cast(image, tf.float32)
-    image = image / 255.0
     return image
 
 
