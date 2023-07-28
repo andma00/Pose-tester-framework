@@ -1,5 +1,8 @@
 import torch, detectron2
 
+from Old.Frameworks.camera.Benchmark import HWMonitor
+from Testing.Stopwatch import Stopwatch
+
 TORCH_VERSION = ".".join(torch.__version__.split(".")[:2])
 CUDA_VERSION = torch.__version__.split("+")[-1]
 print("torch: ", TORCH_VERSION, "; cuda: ", CUDA_VERSION)
@@ -38,3 +41,35 @@ def run(image):
     keypoints[:, 1] = keypoints[:, 1] / height
 
     return keypoints[:, :2]
+
+def run_video(videoPath):
+    cap = cv2.VideoCapture(videoPath)
+    cfg = get_cfg()
+    # add project-specific config (e.g., TensorMask) here if you're not running a model in detectron2's core library
+    cfg.merge_from_file(model_zoo.get_config_file("COCO-Keypoints/keypoint_rcnn_R_50_FPN_3x.yaml"))
+    cfg.MODEL.ROI_HEADS.SCORE_THRESH_TEST = 0.5  # set threshold for this model
+    # Find a model from detectron2's model zoo. You can use the https://dl.fbaipublicfiles... url as well
+    cfg.MODEL.WEIGHTS = model_zoo.get_checkpoint_url("COCO-Keypoints/keypoint_rcnn_R_50_FPN_3x.yaml")
+    cfg.MODEL.DEVICE = 'cpu'
+    predictor = DefaultPredictor(cfg)
+    keypoints = []
+    stopwatch = Stopwatch('Detectron')
+    hwmon = HWMonitor('Detectron')
+    while cap.isOpened():
+        success, image = cap.read()
+        stopwatch.start()
+        if not success:
+            print("Video ended")
+            break
+        predictor(image)
+        hwmon.run()
+        stopwatch.stop()
+        if cv2.waitKey(1) & 0xFF == ord('q'):
+            break
+
+        cv2.putText(image, str(int(stopwatch.getcurrentLatency()*1000)), (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 0, 255), 2)
+        cv2.imshow('Frame', image)
+    cap.release()
+    cv2.destroyAllWindows()
+    stopwatch.evaluate()
+    hwmon.evaluate()

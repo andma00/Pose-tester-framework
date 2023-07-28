@@ -100,7 +100,9 @@ class LWOpenpose:
             current_poses.append(pose)
 
         #keypoints = extractKeypointsFromPoses(current_poses)
-        keypoints = current_poses[0].keypoints
+        keypoints = np.zeros((19, 2))
+        if len(current_poses) > 0:
+            keypoints = current_poses[0].keypoints
         return keypoints
 
     def extractKeypointsFromPoses(poses):

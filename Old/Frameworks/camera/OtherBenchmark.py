@@ -175,9 +175,12 @@ class OtherBenchmark:
     def oks(self, gt, pt, visibility, image, deviation_constants):
 
         gt = self.FromImageSpace(image.shape[1], image.shape[0], gt)
-        bbox = np.array([pt[:, 0].min(), pt[:, 1].min(), pt[:, 0].max(), pt[:, 1].max()]).astype(int)
-        # draw bounding box around keypoints
-        self.drawBoundingBox(image, bbox)
+        if len(gt) == 0 or len(pt) == 0:
+            return 0.0
+        # ptXMin, ptYMin, ptXMax, ptYMax = pt[:, 0].min(), pt[:, 1].min(), pt[:, 0].max(), pt[:, 1].max()
+        # bbox = np.array([ptXMin,ptYMin,ptXMax,ptYMax]).astype(int)
+        # # draw bounding box around keypoints
+        # self.drawBoundingBox(image, bbox)
 
         visibility = np.array(np.ones(len(visibility)))
 

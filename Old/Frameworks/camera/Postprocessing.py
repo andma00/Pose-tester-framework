@@ -41,9 +41,12 @@ def blazepose(model,image,groundtruth, inputdimensions):
         visibilities.append(visibility)
 
     kpts = np.array(kpts)
-    min_x, min_y, max_x, max_y = bounding_box(image, kpts)
-    kpts = normalizeKeypoints(kpts, image)
-    # kpts = normalize_keypoints(kpts, width, height)
+    print(f'before {kpts}')
+    #kpts = normalizeKeypoints(kpts, image)
+    kpts /= 255.0
+
+    padded_image *= 255.0
+    print(f'after {kpts}')
 
     return np.array(kpts), np.array(visibilities), padded_image, groundtruth
 
@@ -54,9 +57,11 @@ def blazepose(model,image,groundtruth, inputdimensions):
 
 def normalizeKeypoints(keypoints, frame):
     # Normalize the keypoints relative to the ROI and scale to image dimensions
-    keypoints /= 255.0
     y, x, c = frame.shape
-    shaped = np.squeeze(np.multiply(keypoints, [x, y]))
+    keypoints /= 255.0
+    keypoints = np.multiply(keypoints, [x, y])
+    keypoints = np.divide(keypoints, [x, y])
+    shaped = np.squeeze(keypoints)
 
     return shaped
 def movenet(model,image,groundtruth, inputdimensions):
@@ -104,23 +109,24 @@ def openpose(model,image,groundtruth, inputdimensions):
 
     centers = {}
     keypoints_xy = np.zeros((19, 2))
-    visibilities = []
+    visibilities = np.zeros((19, 1))
+    if len(humans) == 0:
+        return keypoints_xy, visibilities, padded_image, groundtruth
     for human in humans:
         part_idxs = human.keys()
 
         # draw point
         for i in range(18):
             if i not in part_idxs:
-                visibilities.append(0)
                 keypoints_xy[i] = [-1, -1]
+                visibilities[i] = [0]
                 continue
             part_coord = human[i][1]
             center = (part_coord[0] * image_w + 0.5, part_coord[1] * image_h + 0.5)
             centers[i] = center
             keypoints_xy[i] = center
-            visibilities.append(1)
+            visibilities[i] = [1]
     # convert keypoints to numpy array of shape (17,2)
-    keypoints_xy = np.array(keypoints_xy)
     keypoints_xy[:, 0] = (keypoints_xy[:, 0] / image_w)
     keypoints_xy[:, 1] = (keypoints_xy[:, 1] / image_h)
     return keypoints_xy, visibilities, padded_image, groundtruth
