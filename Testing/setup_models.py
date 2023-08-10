@@ -12,13 +12,13 @@ mediapipeObject = Mediapipe()
 lwopenpose = LWOpenpose()
 detectronPose = DetectronPose()
 
-# DATASET_POINTS = Constants.MOCAP
-# DATASET_EDGES = Constants.MOCAP_EDGES
-# DATASET_DEVIATION = Constants.MOCAP_DEVIATION
+DATASET_POINTS = Constants.MOCAP
+DATASET_EDGES = Constants.MOCAP_EDGES
+DATASET_DEVIATION = Constants.MOCAP_DEVIATION
 
-DATASET_POINTS = Constants.LSP
-DATASET_EDGES = Constants.LSP_EDGES
-DATASET_DEVIATION = Constants.LSP_DEVIATION
+#DATASET_POINTS = Constants.LSP
+#DATASET_EDGES = Constants.LSP_EDGES
+#DATASET_DEVIATION = Constants.LSP_DEVIATION
 
 openpose = OtherBenchmark(
     'OpenPose',

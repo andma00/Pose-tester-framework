@@ -18,53 +18,53 @@ from Testing.MotionCapture.MotionCaptureUtil import MotionCaptureTool
 
 sample_amount = 250
 random.seed(1)
-frame_indices = random.sample(range(0, 999), sample_amount)
-ds = deeplake.load("hub://activeloop/lsp-test")
+#frame_indices = random.sample(range(0, 999), sample_amount)
+#ds = deeplake.load("hub://activeloop/lsp-test")
 
 VIDEO_PATH = '/home/andreas/PycharmProjects/pythonProject2/Testing/MotionCapture/Data/AMa/video.mp4'
 DATA_PATH = '/home/andreas/PycharmProjects/pythonProject2/Testing/MotionCapture/Data/AMa/keypoints.npy'
 
 
-MotionCapture =  MotionCaptureTool(VIDEO_PATH,DATA_PATH,0,5,10)
-#frame_indices = range(0, MotionCapture.maxFrames-MotionCapture.frameStep ,MotionCapture.frameStep)
+MotionCapture =  MotionCaptureTool(VIDEO_PATH,DATA_PATH,0,0,10)
+frame_indices = range(0, MotionCapture.maxFrames-MotionCapture.frameStep ,MotionCapture.frameStep)
 #frame_indices = [10]
 
-def preprocess_dataset(i):
-    image = ds.images[i].numpy()
-    groundtruth = ds.keypoints[i].numpy()
-    groundtruth = groundtruth.astype(np.float32)
-    groundtruth /= 1.75
-    image = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
-
-    return image, groundtruth
-
 # def preprocess_dataset(i):
-#     if i >= MotionCapture.maxFrames:
-#         i = MotionCapture.maxFrames - 1
-#     image = MotionCapture.getFrame(i)
-#     groundtruth = MotionCapture.getKeypoints(i)
+#     image = ds.images[i].numpy()
+#     groundtruth = ds.keypoints[i].numpy()
 #     groundtruth = groundtruth.astype(np.float32)
-#
-#     groundtruth[:,0] *= image.shape[1]
-#     groundtruth[:,1] *= image.shape[0]
+#     groundtruth /= 1.75
+#     image = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
 #
 #     return image, groundtruth
 
-for i in frame_indices:
-    print(f'Image {i}')
-    image, groundtruth = preprocess_dataset(i)
-    keypoints, visibility, padded_image, groundtruth = Postprocessing.movenet(models.movenet, image, groundtruth, [192, 192])
-    models.movenet.infer_image(padded_image, groundtruth, keypoints, True)
-models.movenet.drawGraphs()
+def preprocess_dataset(i):
+    if i >= MotionCapture.maxFrames:
+        i = MotionCapture.maxFrames - 1
+    image = MotionCapture.getFrame(i)
+    groundtruth = MotionCapture.getKeypoints(i)
+    groundtruth = groundtruth.astype(np.float32)
+
+    groundtruth[:,0] *= image.shape[1]
+    groundtruth[:,1] *= image.shape[0]
+
+    return image, groundtruth
 
 # for i in frame_indices:
 #     print(f'Image {i}')
 #     image, groundtruth = preprocess_dataset(i)
-#     keypoints = models.mediapipeObject.run(image)
-#     if np.sum(keypoints) == 0:
-#         print(f'No humans detected in image {i}')
-#     models.mediapipe.infer_image(image, groundtruth, keypoints, False)
-# models.mediapipe.drawGraphs()
+#     keypoints, visibility, padded_image, groundtruth = Postprocessing.movenet(models.movenet, image, groundtruth, [192, 192])
+#     models.movenet.infer_image(padded_image, groundtruth, keypoints, True)
+# models.movenet.drawGraphs()
+
+for i in frame_indices:
+    print(f'Image {i}')
+    image, groundtruth = preprocess_dataset(i)
+    keypoints = models.mediapipeObject.run(image)
+    if np.sum(keypoints) == 0:
+        print(f'No humans detected in image {i}')
+    models.mediapipe.infer_image(image, groundtruth, keypoints, True)
+models.mediapipe.drawGraphs()
 
 # for i in frame_indices:
 #     print(f'Image {i}')

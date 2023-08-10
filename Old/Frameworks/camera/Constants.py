@@ -37,7 +37,7 @@ MOCAP_DEVIATION = np.array([
     1.07,  # 12 	Left hip
     .87,  # 13 	Left knee
     .89,  # 14 	left ankle
-])
+]) / 10.0
 COCO_DEVIATION = np.array([
     .26,  # 0 	nose
     .25,  # 1 	left_eye

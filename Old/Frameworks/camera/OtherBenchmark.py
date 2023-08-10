@@ -30,14 +30,13 @@ class OtherBenchmark:
         self.ap = np.empty((0, self.iouthresholds.shape[0]))
         # self.DATASET_ORDER = None
         # self.MODEL_ORDER = None
-        self.DATASET_ORDER =  self.remove_invalid_points(self.PARSE_DATASET, self.PARSE_MODEL)
-        self.MODEL_ORDER = self.reorder(self.PARSE_MODEL, self.PARSE_DATASET)
+        self.DATASET_ORDER = [i for i, kp in enumerate(self.PARSE_DATASET) if kp in self.PARSE_MODEL]
+        self.MODEL_ORDER = self.reorder(self.PARSE_DATASET, self.PARSE_MODEL)
         self.VALID_DATASET_EDGES = [edge for edge in self.DATASET_EDGES if edge[0] in self.DATASET_ORDER and edge[1] in self.DATASET_ORDER]
         self.VALID_MODEL_EDGES = [edge for edge in self.MODEL_EDGES if edge[0] in self.MODEL_ORDER and edge[1] in self.MODEL_ORDER]
 
-        #print(f'Dataset Order: {self.DATASET_ORDER}')
-        #print(f'Model Order: {self.MODEL_ORDER}')
-
+        print(f'Dataset Order for {self.modelname}: {self.DATASET_ORDER}')
+        print(f'Model Order for {self.modelname}: {self.MODEL_ORDER}')
     def get_preds(self, image):
 
         # cast to float32
@@ -74,14 +73,26 @@ class OtherBenchmark:
             outputs.append(temp)
         return outputs
 
-    def reorder(self, source, target):
+    def reorder(self,dataset,modelset):
+        """
+        Remove keypoints from lsp_pose not present in MOVENET and reorder them to match MOVENET's order.
 
-        newOrder = []
-        for i in range(len(target)):
-            if target[i] in source:
-                newOrder.append(source.index(target[i]))
-        newOrder = np.array(newOrder)
-        return newOrder
+        Args:
+        - lsp_pose: list of keypoints in the order defined by LSP.
+
+        Returns:
+        - A new list of keypoints reordered to match MOVENET's order.
+        """
+
+        # Indices of keypoints in LSP that are also present in MOVENET
+        valid_indices = [i for i, kp in enumerate(dataset) if kp in modelset]
+
+        # Reorder using these indices
+        reordered_indices = []
+        for i in valid_indices:
+            reordered_indices.append(modelset.index(dataset[i]))
+
+        return reordered_indices
 
     def predict(self, image):
         predictions = self.get_preds(image)
@@ -221,7 +232,7 @@ class OtherBenchmark:
         return numerator / denominator
 
     def calcScale(self, x, y, image):
-        imageArea = image.shape[0] * image.shape[1]
+        #imageArea = image.shape[0] * image.shape[1]
 
         widthAbs = x.max() - x.min()
         heightAbs = y.max() - y.min()
@@ -281,8 +292,6 @@ class OtherBenchmark:
         #         cv2.putText(image, str(model_edge[0]), jointOrigin, cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 255, 0), 1)
         #         cv2.putText(image, str(model_edge[1]), jointTarget, cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 255, 0), 1)
 
-    def remove_invalid_points(self, PARSE_DATASET, PARSE_MODEL):
-        return []
 
 
 
