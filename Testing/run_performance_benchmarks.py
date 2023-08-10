@@ -9,19 +9,19 @@ DATASET_POINTS = Constants.LSP
 DATASET_EDGES = Constants.LSP_EDGES
 DATASET_DEVIATION = Constants.LSP_DEVIATION
 
-#mediapipe.run_video(VIDEO_PATH)
+#models.mediapipe.run_video(VIDEO_PATH)
 
-#yolo.run_video(VIDEO_PATH)
+#models.yolo.run_video(VIDEO_PATH)
 
-#lwopenpose.run_video(VIDEO_PATH)
+#models.lwopenpose.run_video(VIDEO_PATH)
 
-#models.openpose.infer_video(VIDEO_PATH)
+models.openpose.infer_video(VIDEO_PATH)
 
-#models.movenet.infer_video(VIDEO_PATH)
+models.movenet.infer_video(VIDEO_PATH)
 
-#models.blazepose.infer_video(VIDEO_PATH)
+models.blazepose.infer_video(VIDEO_PATH)
 
-DetectronPose.run_video(VIDEO_PATH)
+#DetectronPose.run_video(VIDEO_PATH)
 
 
 

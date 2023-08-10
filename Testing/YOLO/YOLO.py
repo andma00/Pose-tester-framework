@@ -1,3 +1,4 @@
+import numpy as np
 from ultralytics import YOLO
 import cv2
 from Old.Frameworks.camera.Benchmark import HWMonitor
@@ -16,6 +17,8 @@ class YOLObench:
     def run(self,image):
         results = self.model(image)  # predict on an image
         keypoints = results[0].keypoints
+        if len(keypoints.xyn[0]) == 0:
+            return np.zeros((17,2))
 
         return keypoints.xyn[0].numpy()
 

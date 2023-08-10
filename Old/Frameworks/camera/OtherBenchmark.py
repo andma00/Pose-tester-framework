@@ -24,10 +24,19 @@ class OtherBenchmark:
         self.PARSE_MODEL = modelparse
         self.PARSE_DATASET = datasetparse
         self.DEVIATION_SIGMAS = deviationsigmas
-        self.oks_thresholds = np.array([0.05, 0.5, 0.95])
+        self.iouthresholds = np.array(range(50, 100, 5)) / 100
         # array of shape ( ,3)
-        self.precision = np.empty((0, 3))
-        self.map = np.empty((0, 3))
+        self.current_oks = np.empty((0, self.iouthresholds.shape[0]))
+        self.ap = np.empty((0, self.iouthresholds.shape[0]))
+        # self.DATASET_ORDER = None
+        # self.MODEL_ORDER = None
+        self.DATASET_ORDER =  self.remove_invalid_points(self.PARSE_DATASET, self.PARSE_MODEL)
+        self.MODEL_ORDER = self.reorder(self.PARSE_MODEL, self.PARSE_DATASET)
+        self.VALID_DATASET_EDGES = [edge for edge in self.DATASET_EDGES if edge[0] in self.DATASET_ORDER and edge[1] in self.DATASET_ORDER]
+        self.VALID_MODEL_EDGES = [edge for edge in self.MODEL_EDGES if edge[0] in self.MODEL_ORDER and edge[1] in self.MODEL_ORDER]
+
+        #print(f'Dataset Order: {self.DATASET_ORDER}')
+        #print(f'Model Order: {self.MODEL_ORDER}')
 
     def get_preds(self, image):
 
@@ -65,14 +74,14 @@ class OtherBenchmark:
             outputs.append(temp)
         return outputs
 
-    def reorder(self, source, target, result):
+    def reorder(self, source, target):
 
         newOrder = []
         for i in range(len(target)):
             if target[i] in source:
                 newOrder.append(source.index(target[i]))
         newOrder = np.array(newOrder)
-        return result[newOrder]
+        return newOrder
 
     def predict(self, image):
         predictions = self.get_preds(image)
@@ -97,56 +106,47 @@ class OtherBenchmark:
         normalizedArray[:, 1] *= height
         return normalizedArray
 
-    def getMeanAveragePrecision(self):
-        return np.mean(self.precision, axis=0)
+    def getAveragePrecision(self):
+        return np.average(self.current_oks, axis=0)
 
     def infer_image(self, image, groundtruth, keypoints, draw):
+
         image = np.squeeze(image)
         image = image / 255.0
         width = image.shape[1]
         height = image.shape[0]
 
         # image = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
-        # compare AP for visibility
-        # TODO convert keypoint coord space to image coord space
 
-        ordered_kpts = self.reorder(self.PARSE_MODEL, self.PARSE_DATASET, keypoints)
+        # only need to do this once
 
-        visibility = groundtruth[:, 2]
         groundtruth = groundtruth[:, :2]
-
-        # groundtruth = self.ToImageSpace(width, height, groundtruth)
-
-        amount_keypoints = len(self.PARSE_DATASET)
-
-        ordered_kpts = ordered_kpts[:amount_keypoints]
-        groundtruth_normalized = groundtruth[:amount_keypoints]
-        # groundtruth_normalized = self.FromImageSpace(width, height, groundtruth_normalized)
-        visibility = visibility[:amount_keypoints]
-
-        newindices = self.remove_negatives(ordered_kpts)
-        ordered_kpts = ordered_kpts[newindices]
-        groundtruth_normalized = groundtruth_normalized[newindices]
         sigmas = np.array(self.DEVIATION_SIGMAS)
-        sigmas = sigmas[newindices]
-        visibility = visibility[newindices]
 
-        # print(f"ordered keypoints: {ordered_kpts}")
-        # print(f"groundtruth: {groundtruth_normalized}")
+        ordered_kpts = keypoints[self.MODEL_ORDER]
+        ordered_groundtruth = groundtruth[self.DATASET_ORDER]
+        ordered_sigmas = sigmas[self.DATASET_ORDER]
 
-        oks = self.oks(groundtruth_normalized, ordered_kpts, visibility, image, sigmas)
-        print(f"OKS: {oks}")
+        # oks = self.oks(groundtruth_normalized, ordered_kpts, visibility, image, sigmas)
+        #scale = self.calcScale(ordered_groundtruth[:, 0], ordered_groundtruth[:, 1],image)
+        scale = np.sqrt(width * height)
+        current_oks = self.oksAlt(ordered_groundtruth, ordered_kpts, scale, ordered_sigmas,image)
+        visibility = np.ones(len(ordered_kpts))
+        #current_oks = self.oks(ordered_groundtruth, ordered_kpts, visibility, image, ordered_sigmas)
+        print(f"OKS: {current_oks}")
 
         # get average precision from oks :
         # vs tack to vertically stack
-        self.precision = np.vstack((self.precision, oks > self.oks_thresholds)).astype(int)
+        self.current_oks = np.vstack((self.current_oks, current_oks > self.iouthresholds)).astype(int)
+        self.ap = np.vstack((self.ap, self.getAveragePrecision()))
 
         # match length of groundtruth to predictions
         if draw:
-            normalized_keypoints = self.ToImageSpace(width, height, ordered_kpts)
-            self.drawPose(groundtruth, image, normalized_keypoints, ordered_kpts)
-
-        self.map = np.vstack((self.map, self.getMeanAveragePrecision()))
+            normalized_keypoints = self.ToImageSpace(width, height, keypoints)
+            self.drawKeypoints(groundtruth,image, normalized_keypoints)
+            cv2.imshow(f"Model:{self.modelname} ", image)
+            if cv2.waitKey(0) & 0xFF == ord('q'):
+                return
 
     def infer_video(self, video):
         cap = cv2.VideoCapture(video)
@@ -172,120 +172,118 @@ class OtherBenchmark:
         hwmonitor.evaluate()
 
     # Object Keypoint Similarity (OKS)
+    def oksAlt(self, groundtruth,predictions,  scale, sigmas, image):
+        #groundtruth = self.FromImageSpace(image.shape[1], image.shape[0], groundtruth)
+        predictions = self.ToImageSpace(image.shape[1], image.shape[0], predictions)
+        print(f"predictions: {predictions}")
+        print(f"groundtruth: {groundtruth}")
+        #print(f"scale: {scale}")
+        # Calculate squared Euclidean distance
+        if len(groundtruth) == 0 or len(predictions) == 0:
+            return 0.0
+        d2 = np.sum((predictions - groundtruth) ** 2, axis=1)
+
+        # Compute OKS for each keypoint
+        oks = np.exp(-d2 / (2 * scale ** 2 * sigmas ** 2))
+
+        # Return mean OKS over all keypoints
+        return np.mean(oks)
+
     def oks(self, gt, pt, visibility, image, deviation_constants):
 
         gt = self.FromImageSpace(image.shape[1], image.shape[0], gt)
+        #pt = self.ToImageSpace(image.shape[1], image.shape[0], pt)
         if len(gt) == 0 or len(pt) == 0:
             return 0.0
+        #print(f"gt: {gt}")
+        #print(f"pt: {pt}")
         # ptXMin, ptYMin, ptXMax, ptYMax = pt[:, 0].min(), pt[:, 1].min(), pt[:, 0].max(), pt[:, 1].max()
         # bbox = np.array([ptXMin,ptYMin,ptXMax,ptYMax]).astype(int)
         # # draw bounding box around keypoints
         # self.drawBoundingBox(image, bbox)
 
-        visibility = np.array(np.ones(len(visibility)))
+        #visibility = np.array(np.ones(len(visibility)))
 
         KAPPA = deviation_constants
-        # The object scale
-        # You might need a dynamic value for the object scale
         SCALE = self.calcScale(gt[:, 0], gt[:, 1], image)
-        # print(f"Scale: {SCALE}")
 
         # Compute the L2/Euclidean Distance
         distances = np.linalg.norm(pt - gt, axis=-1)
-        # print(f"Distances: {distances}")
+        print(f"distances: {distances}")
         # Compute the exponential part of the equation
         exp_vector = np.exp(-(distances ** 2) / (2 * (SCALE ** 2) * (KAPPA ** 2)))
-        # print(f"Exp Vector: {exp_vector}")
         # The numerator expression
         # dot so to add the exponent part of the formula depending on visibility
         numerator = np.dot(exp_vector, visibility.astype(bool).astype(int))
-        # print(f"Numerator: {numerator}")
         # The denominator expression
         denominator = np.sum(visibility.astype(bool).astype(int))
-        # print(f"Denominator: {denominator}")
 
         return numerator / denominator
 
     def calcScale(self, x, y, image):
         imageArea = image.shape[0] * image.shape[1]
+
         widthAbs = x.max() - x.min()
         heightAbs = y.max() - y.min()
+
         bbox = np.array([x.min(), y.min(), x.max(), y.max()]).astype(int)
-        # draw bounding box around keypoints
-        # self.drawBoundingBox(image, bbox)
+        self.drawBoundingBox(image, bbox)
 
-        # print(f"width : {widthAbs}")
-        # print(f"height : {heightAbs}")
-        # return area of bounding box divided by image area
-        return (widthAbs * image.shape[1] * heightAbs * image.shape[0]) / imageArea
+        area = widthAbs * heightAbs
+        return np.sqrt(area)
 
+    def getMeanAveragePrecision(self):
+        return np.mean(self.ap[-1, :])
     def drawGraphs(self):
         # draw precision graph and mAP graph for every OKS threshold
-        # plt.figsize = (12, 8)
-        for i in range(len(self.oks_thresholds)):
-            plt.plot(self.map[:, i], label=f"mAP {self.oks_thresholds[i]}")
-            plt.annotate(f"mAP {self.oks_thresholds[i]}: {self.map[-1, i]}",
-                         xy=(0, 0)
-                         , xytext=(i * 100, 10),
-                         xycoords=('axes fraction', 'figure fraction'),
-                         textcoords='offset points')
-        plt.title(f"mAP for Model: {self.modelname}")
-        plt.legend()
-        plt.savefig(f"mAP_{self.modelname}.png")
+
+        for i in range(len(self.iouthresholds)):
+            plt.plot(self.ap[:, i], label=f"{self.iouthresholds[i]}: {(self.ap[-1, i]*100):.2f}")
+        plt.title(f"AP for Model: {self.modelname} , mAP: {(self.getMeanAveragePrecision()*100):.2f}")
+        plt.legend(loc="upper left",title="Average Precision")
+        plt.savefig(f"AP_{self.modelname}.png")
         plt.show()
 
-        for i in range(len(self.oks_thresholds)):
-            plt.plot(self.precision[:, i], label=f"OKS {self.oks_thresholds[i]}")
-        plt.title(f"Precision for Model: {self.modelname}")
-        plt.legend()
-        plt.savefig(f"oks_{self.modelname}.png")
-        plt.show()
-
-        print(f"mAP: {self.map} for Model: {self.modelname}")
-        print(f"Precision: {self.precision} for Model: {self.modelname}")
+        # for i in range(len(self.iouthresholds)):
+        #     plt.plot(self.precision[:, i], label=f"OKS {self.iouthresholds[i]}")
+        # plt.title(f"Precision for Model: {self.modelname}")
+        # plt.legend()
+        # plt.savefig(f"oks_{self.modelname}.png")
+        # plt.show()
+        print(f"mAP: {self.getMeanAveragePrecision()*100} for Model: {self.modelname}")
+        print(f"APs: {self.ap[-1,:]} for Model: {self.modelname}")
 
     def drawBoundingBox(self, image, bbox):
         cv2.rectangle(image, (bbox[0], bbox[1]), (bbox[2], bbox[3]), (0, 255, 255), thickness=1)
 
-    def drawPose(self, groundtruth, image, normalized_keypoints, ordered_kpts):
-        self.drawKeypoints(len(ordered_kpts), groundtruth, image, normalized_keypoints)
-        cv2.imshow(f"Model:{self.modelname} ", image)
-        cv2.waitKey(5)
 
-    def drawKeypoints(self, amount_keypoints, groundtruth_normalized, image, ordered_kpts):
-        groundtruth_annotation = groundtruth_normalized.astype(int)
-        predict_annotation = ordered_kpts.astype(int)
-        for i in range(amount_keypoints):
-            truth_pair = self.DATASET_EDGES[i]
+    def drawKeypoints(self, gt, image, pt):
+        # Convert to int for drawing on the image
+        groundtruth_annotation = gt.astype(int)
+        predict_annotation = pt.astype(int)
+        # draw edges
+        for dataset_edge in self.VALID_DATASET_EDGES:
+            # Draw groundtruth keypoints connections in blue
+            cv2.line(image,
+                     groundtruth_annotation[dataset_edge[0]],
+                     groundtruth_annotation[dataset_edge[1]],
+                     (255, 0, 0),
+                     thickness=1)
+            # Check if edge is valid for predictions
+        # draw points :
+        for model_edge in self.VALID_MODEL_EDGES:
+            # Draw groundtruth keypoints connections in blue
+            cv2.line(image,
+                     predict_annotation[model_edge[0]],
+                     predict_annotation[model_edge[1]],
+                     (0, 255, 0),
+                     thickness=1)
+        #         cv2.putText(image, str(model_edge[0]), jointOrigin, cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 255, 0), 1)
+        #         cv2.putText(image, str(model_edge[1]), jointTarget, cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 255, 0), 1)
 
-            if truth_pair[0] >= amount_keypoints or truth_pair[1] >= amount_keypoints:
-                # print(f"Groundtruth keypoint pair omitted: {truth_pair}")
-                break
-            else:
-                # Groundtruth is blue
-                cv2.line(image, groundtruth_annotation[truth_pair[0]], groundtruth_annotation[truth_pair[1]],
-                         (255, 0, 0),
-                         thickness=1)
+    def remove_invalid_points(self, PARSE_DATASET, PARSE_MODEL):
+        return []
 
-            model_pair = self.DATASET_EDGES[i]
 
-            if model_pair[0] >= amount_keypoints or model_pair[1] >= amount_keypoints:
-                print(f"Predicted keypoint pair omitted: {model_pair}")
-            else:
-                # bgr
-                # Prediction is green
-                jointOrigin = predict_annotation[model_pair[0]]
-                jointTarget = predict_annotation[model_pair[1]]
 
-                cv2.line(image, jointOrigin, jointTarget, (0, 255, 0),
-                         thickness=1)
-                # annotate keypoints :
-                # cv2.putText(image, f"{model_pair[0]}", jointOrigin, cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 255, 0), 1)
-                # cv2.putText(image, f"{model_pair[1]}", jointTarget, cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 255, 0), 1)
-                # print(f"joint origin {model_pair[0]} : {jointOrigin}")
-                # print(f"joint target {model_pair[1]} : {jointTarget}")
 
-    def drawPose(self, groundtruth, image, normalized_keypoints, ordered_kpts):
-        self.drawKeypoints(len(ordered_kpts), groundtruth, image, normalized_keypoints)
-        cv2.imshow(f"Model:{self.modelname} ", image)
-        cv2.waitKey(0)

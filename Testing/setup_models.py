@@ -5,10 +5,16 @@ from Old.Frameworks.camera.OtherBenchmark import OtherBenchmark
 from Testing.Mediapipe.Mediapipe import Mediapipe
 from Testing.YOLO.YOLO import YOLObench
 from Testing.LightweightOpenpose.LWOpenpose import LWOpenpose
+from Testing.detectronPose.DetectronPose import DetectronPose
 
 yoloBench = YOLObench()
 mediapipeObject = Mediapipe()
 lwopenpose = LWOpenpose()
+detectronPose = DetectronPose()
+
+# DATASET_POINTS = Constants.MOCAP
+# DATASET_EDGES = Constants.MOCAP_EDGES
+# DATASET_DEVIATION = Constants.MOCAP_DEVIATION
 
 DATASET_POINTS = Constants.LSP
 DATASET_EDGES = Constants.LSP_EDGES

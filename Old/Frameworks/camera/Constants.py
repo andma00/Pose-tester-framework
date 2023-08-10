@@ -18,7 +18,26 @@ OPENPOSE_EDGES = {
 }
 
 LSP_EDGES = [(0, 1), (1, 2), (3, 4), (4, 5), (6, 7), (7, 8), (9, 10), (10, 11), (12, 13), (12, 2), (12, 3)]
+MOCAP_EDGES = [(0,1),(1,2),(2,3),(3,4),(4,5),(2,6),(6,7),(7,8),(9,10),(10,11),(12,13),(13,14),(3,9),(6,12),(9,12),(3,6)]
 
+MOCAP_DEVIATION = np.array([
+    # ---- MOCAP Keypoints
+    .26,  # 0 	headtop
+    .26,  # 1 	nose
+    .26,  # 2 	neck
+    .79,  # 3 	Right shoulder
+    .72,  # 4 	Right elbow
+    .62,  # 5 	Right wrist
+    .79,  # 6 	Left shoulder
+    .72,  # 7 	Left elbow
+    .62,  # 8 	Left wrist
+    1.07,  # 9 	Right hip
+    .87,  # 10 	Right knee
+    .89,  # 11 	Right ankle
+    1.07,  # 12 	Left hip
+    .87,  # 13 	Left knee
+    .89,  # 14 	left ankle
+])
 COCO_DEVIATION = np.array([
     .26,  # 0 	nose
     .25,  # 1 	left_eye
@@ -37,7 +56,7 @@ COCO_DEVIATION = np.array([
     .87,  # 14 	right_knee
     .89,  # 15 	left_ankle
     .89  # 16 	right_ankle
-]) / 10.0
+]) #/ 10.0
 LSP_DEVIATION = np.array([
     # ---- LSP Keypoints
     .89,  # 1 	Right ankle
@@ -54,6 +73,7 @@ LSP_DEVIATION = np.array([
     .62,  # 12 	Left wrist
 ]) / 10.0
 
+
 # For LSP Neck and Head keypoints are not present that means there are only 12 keypoints master keypoint dictionary
 # see blazepose_keypoints.png
 # todo reorder this to match the order of the keypoints in the model the order for
@@ -68,6 +88,7 @@ LSP_DEVIATION = np.array([
 
 # COCO also works for :
 #       YOLO
+#       Detectron2
 COCO = ["nose", "left_eye", "right_eye", "left_ear", "right_ear", "left_shoulder", "right_shoulder", "left_elbow",
         "right_elbow", "left_wrist", "right_wrist", "left_hip", "right_hip", "left_knee", "right_knee", "left_ankle",
         "right_ankle"]
@@ -84,6 +105,23 @@ LSP = [
     'left_shoulder',
     'left_elbow',
     'left_wrist'
+]
+MOCAP = [
+    'head_top',
+    'nose',
+    'neck',
+    'right_shoulder',
+    'right_elbow',
+    'right_wrist',
+    'left_shoulder',
+    'left_elbow',
+    'left_wrist',
+    'right_hip',
+    'right_knee',
+    'right_ankle',
+    'left_hip',
+    'left_knee',
+    'left_ankle'
 ]
 # for movenet The order of the 17 keypoint joints is: [nose, left
 # eye, right eye, left ear, right ear, left shoulder, right shoulder, left elbow, right elbow, left

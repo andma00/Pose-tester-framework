@@ -38,7 +38,7 @@ class Mediapipe:
         # landmarks = pose_result.pose_landmarks
         if len(pose_result.pose_landmarks) == 0:
             print("No landmarks found")
-            return np.ones((33, 2))
+            return np.zeros((33, 2))
 
         landmarks = self.normalizedLandmarksToArray(pose_result.pose_landmarks[0], image)
 
