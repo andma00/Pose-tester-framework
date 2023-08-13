@@ -16,17 +16,9 @@ from Old.Frameworks.camera.OtherBenchmark import OtherBenchmark
 # videoplayer.run_performance_benchmark(footage_path='Frameworks/footage/01-Home-LegsNotVisible.mkv')
 
 
-otherBenchmark = OtherBenchmark(
-    'OpenPose',
-    'models/openpose_ildoonet.tflite',
-    [368, 432],
-    [1, 46, 54, 57],
-    Constants.OPENPOSE_EDGES,
-    Constants.LSP_EDGES,
-    Constants.OPENPOSE,
-    Constants.LSP,
-    Constants.LSP_DEVIATION
-)
+otherBenchmark = OtherBenchmark('OpenPose', 'models/openpose_ildoonet.tflite', [368, 432], [1, 46, 54, 57],
+                                Constants.OPENPOSE_EDGES, Constants.LSP_EDGES, Constants.OPENPOSE, Constants.LSP,
+                                Constants.LSP_DEVIATION)
 
 # for i in range(10):
 

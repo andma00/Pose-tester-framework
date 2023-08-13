@@ -17,17 +17,9 @@ print(ds.tensors.keys())
 # )
 # videoplayer.run_performance_benchmark(footage_path='Frameworks/footage/01-Home-LegsNotVisible.mkv')
 
-otherBenchmark = OtherBenchmark(
-    'BlazePose',
-    'Frameworks/models/blazepose_model_lite_float32.tflite',
-    [256, 256],
-    [1, 195],
-    Constants.BLAZEPOSE_EDGES,
-    Constants.LSP_EDGES,
-    Constants.BLAZEPOSE,
-    Constants.LSP,
-    Constants.LSP_DEVIATION
-)
+otherBenchmark = OtherBenchmark('BlazePose', 'Frameworks/models/blazepose_model_lite_float32.tflite', [256, 256],
+                                [1, 195], Constants.BLAZEPOSE_EDGES, Constants.LSP_EDGES, Constants.BLAZEPOSE,
+                                Constants.LSP, Constants.LSP_DEVIATION)
 
 # for i in range(10):
 

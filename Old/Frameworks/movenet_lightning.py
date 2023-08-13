@@ -18,17 +18,9 @@ print(ds.tensors.keys())
 # videoplayer.run_performance_benchmark(footage_path='Frameworks/footage/01-Home-LegsNotVisible.mkv')
 
 
-otherBenchmark = OtherBenchmark(
-    'MoveNet',
-    'models/lite-model_movenet_singlepose_lightning_3.tflite',
-    [192, 192],
-    [1, 1, 17, 3],
-    Constants.MOVENET_EDGES,
-    Constants.LSP_EDGES,
-    Constants.MOVENET,
-    Constants.LSP,
-    Constants.LSP_DEVIATION
-)
+otherBenchmark = OtherBenchmark('MoveNet', 'models/lite-model_movenet_singlepose_lightning_3.tflite', [192, 192],
+                                [1, 1, 17, 3], Constants.MOVENET_EDGES, Constants.LSP_EDGES, Constants.MOVENET,
+                                Constants.LSP, Constants.LSP_DEVIATION)
 
 # for i in range(10):
 

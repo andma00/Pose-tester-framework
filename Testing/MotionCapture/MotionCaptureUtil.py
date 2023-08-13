@@ -17,6 +17,7 @@ class MotionCaptureTool:
         self.currentData = 0 + self.offsetData
         self.maxFrames = len(self.data)
 
+
     def getFrame(self, i):
         self.currentFrame = i + self.offsetVideo
         self.video.set(cv2.CAP_PROP_POS_FRAMES, self.currentFrame)

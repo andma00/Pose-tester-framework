@@ -4,16 +4,9 @@ import Old.Frameworks.camera.Postprocessing as Postprocessing
 from Old.Frameworks.camera import Constants, Preprocessing
 from Old.Frameworks.camera.OtherBenchmark import OtherBenchmark
 
-otherBenchmark = OtherBenchmark('PoseNet',
-                                'models/posenet_mobilenet_v1_100_257x257_multi_kpt_stripped.tflite',
-                                [257, 257],
-                                [1, 9, 17, 9],
-                                Constants.MOVENET_EDGES,
-                                Constants.LSP_EDGES,
-                                Constants.POSENET,
-                                Constants.LSP,
-                                Constants.LSP_DEVIATION
-                                )
+otherBenchmark = OtherBenchmark('PoseNet', 'models/posenet_mobilenet_v1_100_257x257_multi_kpt_stripped.tflite',
+                                [257, 257], [1, 9, 17, 9], Constants.MOVENET_EDGES, Constants.LSP_EDGES,
+                                Constants.POSENET, Constants.LSP, Constants.LSP_DEVIATION)
 
 ds = deeplake.load("hub://activeloop/lsp-test")
 rando = random.randrange(0, 1000)

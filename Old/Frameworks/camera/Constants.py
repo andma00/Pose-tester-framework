@@ -56,7 +56,7 @@ COCO_DEVIATION = np.array([
     .87,  # 14 	right_knee
     .89,  # 15 	left_ankle
     .89  # 16 	right_ankle
-]) #/ 10.0
+]) / 10.0
 LSP_DEVIATION = np.array([
     # ---- LSP Keypoints
     .89,  # 1 	Right ankle

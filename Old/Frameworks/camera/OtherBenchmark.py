@@ -1,4 +1,5 @@
 import numpy as np
+import pandas as pd
 import tensorflow as tf
 import cv2
 from matplotlib import pyplot as plt
@@ -98,13 +99,6 @@ class OtherBenchmark:
         predictions = self.get_preds(image)
         return predictions
 
-    def remove_negatives(self, keypoints):
-        newIndices = []
-        for i in range(len(keypoints)):
-            if keypoints[i][0] > 0:
-                newIndices.append(i)
-        return newIndices
-
     def FromImageSpace(self, width, height, array):
         normalizedArray = array.copy()
         normalizedArray[:, 0] /= width
@@ -142,9 +136,9 @@ class OtherBenchmark:
         #scale = self.calcScale(ordered_groundtruth[:, 0], ordered_groundtruth[:, 1],image)
         scale = np.sqrt(width * height)
         current_oks = self.oksAlt(ordered_groundtruth, ordered_kpts, scale, ordered_sigmas,image)
-        visibility = np.ones(len(ordered_kpts))
+        #visibility = np.ones(len(ordered_kpts))
         #current_oks = self.oks(ordered_groundtruth, ordered_kpts, visibility, image, ordered_sigmas)
-        print(f"OKS: {current_oks}")
+        #print(f"OKS: {current_oks}")
 
         # get average precision from oks :
         # vs tack to vertically stack
@@ -186,8 +180,8 @@ class OtherBenchmark:
     def oksAlt(self, groundtruth,predictions,  scale, sigmas, image):
         #groundtruth = self.FromImageSpace(image.shape[1], image.shape[0], groundtruth)
         predictions = self.ToImageSpace(image.shape[1], image.shape[0], predictions)
-        print(f"predictions: {predictions}")
-        print(f"groundtruth: {groundtruth}")
+        #print(f"predictions: {predictions}")
+        #print(f"groundtruth: {groundtruth}")
         #print(f"scale: {scale}")
         # Calculate squared Euclidean distance
         if len(groundtruth) == 0 or len(predictions) == 0:
@@ -199,37 +193,6 @@ class OtherBenchmark:
 
         # Return mean OKS over all keypoints
         return np.mean(oks)
-
-    def oks(self, gt, pt, visibility, image, deviation_constants):
-
-        gt = self.FromImageSpace(image.shape[1], image.shape[0], gt)
-        #pt = self.ToImageSpace(image.shape[1], image.shape[0], pt)
-        if len(gt) == 0 or len(pt) == 0:
-            return 0.0
-        #print(f"gt: {gt}")
-        #print(f"pt: {pt}")
-        # ptXMin, ptYMin, ptXMax, ptYMax = pt[:, 0].min(), pt[:, 1].min(), pt[:, 0].max(), pt[:, 1].max()
-        # bbox = np.array([ptXMin,ptYMin,ptXMax,ptYMax]).astype(int)
-        # # draw bounding box around keypoints
-        # self.drawBoundingBox(image, bbox)
-
-        #visibility = np.array(np.ones(len(visibility)))
-
-        KAPPA = deviation_constants
-        SCALE = self.calcScale(gt[:, 0], gt[:, 1], image)
-
-        # Compute the L2/Euclidean Distance
-        distances = np.linalg.norm(pt - gt, axis=-1)
-        print(f"distances: {distances}")
-        # Compute the exponential part of the equation
-        exp_vector = np.exp(-(distances ** 2) / (2 * (SCALE ** 2) * (KAPPA ** 2)))
-        # The numerator expression
-        # dot so to add the exponent part of the formula depending on visibility
-        numerator = np.dot(exp_vector, visibility.astype(bool).astype(int))
-        # The denominator expression
-        denominator = np.sum(visibility.astype(bool).astype(int))
-
-        return numerator / denominator
 
     def calcScale(self, x, y, image):
         #imageArea = image.shape[0] * image.shape[1]
@@ -252,17 +215,18 @@ class OtherBenchmark:
             plt.plot(self.ap[:, i], label=f"{self.iouthresholds[i]}: {(self.ap[-1, i]*100):.2f}")
         plt.title(f"AP for Model: {self.modelname} , mAP: {(self.getMeanAveragePrecision()*100):.2f}")
         plt.legend(loc="upper left",title="Average Precision")
-        plt.savefig(f"AP_{self.modelname}.png")
-        plt.show()
 
-        # for i in range(len(self.iouthresholds)):
-        #     plt.plot(self.precision[:, i], label=f"OKS {self.iouthresholds[i]}")
-        # plt.title(f"Precision for Model: {self.modelname}")
-        # plt.legend()
-        # plt.savefig(f"oks_{self.modelname}.png")
-        # plt.show()
         print(f"mAP: {self.getMeanAveragePrecision()*100} for Model: {self.modelname}")
         print(f"APs: {self.ap[-1,:]} for Model: {self.modelname}")
+
+    def savePlot(self,filename):
+        plt.savefig(f"Result/AP_{self.modelname}_{filename}.png")
+        plt.show()
+
+    def saveResultsCSV(self,filename):
+        # save results to csv
+        df = pd.DataFrame(self.ap, columns=self.iouthresholds)
+        df.to_csv(f"Result/AP_{self.modelname}_{filename}.csv", index=False)
 
     def drawBoundingBox(self, image, bbox):
         cv2.rectangle(image, (bbox[0], bbox[1]), (bbox[2], bbox[3]), (0, 255, 255), thickness=1)
