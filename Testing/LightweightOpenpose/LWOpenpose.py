@@ -1,11 +1,11 @@
 import argparse
+import time
 
 import cv2
 import numpy as np
 import torch
 
 from Old.Frameworks.camera.Benchmark import HWMonitor
-from Testing.Stopwatch import Stopwatch
 from Testing.lightweightHumanPoseEstimationPytorch.models.with_mobilenet import PoseEstimationWithMobileNet
 from Testing.lightweightHumanPoseEstimationPytorch.modules.keypoints import extract_keypoints, group_keypoints
 from Testing.lightweightHumanPoseEstimationPytorch.modules.load_state import load_state
@@ -30,57 +30,64 @@ class LWOpenpose:
         self.upsample_ratio = 4
         self.num_keypoints = Pose.num_kpts
         self.delay = 1
-        self.hwmon = HWMonitor('LWOpenpose')
-        self.stopwatch = Stopwatch('LWOpenpose')
+        self.hwmonitor = HWMonitor('LWOpenpose')
 
-    def normalizeImage(self,img):
+    def normalizeImage(self, img):
         img = img.astype(np.float32)
         img = img / 256.0
         img = img - 128.0
         return img
 
-    def scaleImg(self,img):
+    def scaleImg(self, img):
         img = cv2.resize(img, (256, 256))
         return img
 
-    def run_image(self,img):
+    def run_image(self, img):
         img = cv2.cvtColor(img, cv2.COLOR_RGB2BGR)
         width = img.shape[1]
         height = img.shape[0]
         previous_poses = []
-        heatmaps, pafs, scale, pad = infer_fast(self.net, img, self.height_size, self.stride, self.upsample_ratio, self.cpu)
+        heatmaps, pafs, scale, pad = infer_fast(self.net, img, self.height_size, self.stride, self.upsample_ratio,
+                                                self.cpu)
         total_keypoints_num = 0
         all_keypoints_by_type = []
-        return self.iterate(img,heatmaps,pafs,scale,pad,all_keypoints_by_type,width,height,total_keypoints_num)
+        return self.iterate(img, heatmaps, pafs, scale, pad, all_keypoints_by_type, width, height, total_keypoints_num)
 
-    def run_video(self,video):
+    def run_video(self, video):
 
         image_provider = VideoReader(video)
+        currentframe = 0
         for img in image_provider:
-            self.hwmon.run()
-            self.stopwatch.start()
+            startTime = time.time()
             width = img.shape[1]
             height = img.shape[0]
             previous_poses = []
             total_keypoints_num = 0
             all_keypoints_by_type = []
-            heatmaps, pafs, scale, pad = infer_fast(self.net, img, self.height_size, self.stride, self.upsample_ratio, self.cpu)
-            self.iterate(img,heatmaps,pafs,scale,pad,all_keypoints_by_type,width,height,total_keypoints_num)
-            self.stopwatch.stop()
+            heatmaps, pafs, scale, pad = infer_fast(self.net, img, self.height_size, self.stride, self.upsample_ratio,
+                                                    self.cpu)
+            self.iterate(img, heatmaps, pafs, scale, pad, all_keypoints_by_type, width, height, total_keypoints_num)
 
-            cv2.imshow('Lightweight Human Pose Estimation Python Demo', img)
+            endTime = time.time()
+            self.hwmonitor.frameTimes.append(endTime - startTime)
+            if (self.hwmonitor.getAverageFrameTime() > self.hwmonitor.timeout):
+                print("LWPose : Frame time too high, exiting")
+                break
+
+            self.hwmonitor.run()
+            #cv2.imshow('Lightweight Human Pose Estimation Python Demo', img)
             key = cv2.waitKey(self.delay)
             if key == ord('q'):  # esc
                 break
+            currentframe += 1
+            print(f'Frame {currentframe} : {endTime - startTime}')
         image_provider.cap.release()
         cv2.destroyAllWindows()
-        self.stopwatch.evaluate()
-        self.hwmon.evaluate()
 
-
-    def iterate(self,img,heatmaps,pafs,scale,pad,all_keypoints_by_type,width,height,total_keypoints_num):
+    def iterate(self, img, heatmaps, pafs, scale, pad, all_keypoints_by_type, width, height, total_keypoints_num):
         for kpt_idx in range(self.num_keypoints):  # 19th for bg
-            total_keypoints_num += extract_keypoints(heatmaps[:, :, kpt_idx], all_keypoints_by_type, total_keypoints_num)
+            total_keypoints_num += extract_keypoints(heatmaps[:, :, kpt_idx], all_keypoints_by_type,
+                                                     total_keypoints_num)
 
         pose_entries, all_keypoints = group_keypoints(all_keypoints_by_type, pafs)
         for kpt_id in range(all_keypoints.shape[0]):
@@ -99,7 +106,7 @@ class LWOpenpose:
             pose = Pose(pose_keypoints, pose_entries[n][18])
             current_poses.append(pose)
 
-        #keypoints = extractKeypointsFromPoses(current_poses)
+        # keypoints = extractKeypointsFromPoses(current_poses)
         keypoints = np.zeros((19, 2))
         if len(current_poses) > 0:
             keypoints = current_poses[0].keypoints

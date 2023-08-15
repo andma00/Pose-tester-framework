@@ -1,3 +1,5 @@
+import time
+
 import numpy as np
 import pandas as pd
 import tensorflow as tf
@@ -35,6 +37,7 @@ class OtherBenchmark:
         self.MODEL_ORDER = self.reorder(self.PARSE_DATASET, self.PARSE_MODEL)
         self.VALID_DATASET_EDGES = [edge for edge in self.DATASET_EDGES if edge[0] in self.DATASET_ORDER and edge[1] in self.DATASET_ORDER]
         self.VALID_MODEL_EDGES = [edge for edge in self.MODEL_EDGES if edge[0] in self.MODEL_ORDER and edge[1] in self.MODEL_ORDER]
+        self.hwmonitor = HWMonitor(self.modelname)
 
         print(f'Dataset Order for {self.modelname}: {self.DATASET_ORDER}')
         print(f'Model Order for {self.modelname}: {self.MODEL_ORDER}')
@@ -155,26 +158,30 @@ class OtherBenchmark:
 
     def infer_video(self, video):
         cap = cv2.VideoCapture(video)
-        stopwatch = Stopwatch(self.modelname)
-        hwmonitor = HWMonitor(self.modelname)
+        currentframe = 0
         while cap.isOpened():
             ret, frame = cap.read()
             if ret:
-                stopwatch.start()
-                hwmonitor.run()
+                startTime = time.time()
                 self.get_preds(tf.image.resize_with_pad(frame, self.inputdimensions[0], self.inputdimensions[1]))
-                stopwatch.stop()
-                cv2.putText(frame, str(int(stopwatch.getcurrentLatency() * 1000)), (10, 30), cv2.FONT_HERSHEY_SIMPLEX,
-                            1, (0, 0, 255), 2)
-                cv2.imshow("frame", frame)
+
+                endTime = time.time()
+                self.hwmonitor.frameTimes.append(endTime - startTime)
+                if (self.hwmonitor.getAverageFrameTime() > self.hwmonitor.timeout) :
+                    print(f"{self.modelname} : Frame time too high, exiting")
+                    break
+                self.hwmonitor.run()
+
+                #cv2.imshow("frame", frame)
+                currentframe += 1
+                print(f'Frame {currentframe} : {endTime - startTime}')
 
                 if cv2.waitKey(1) & 0xFF == ord('q'):
                     break
             else:
                 break
+
         cap.release()
-        stopwatch.evaluate()
-        hwmonitor.evaluate()
 
     # Object Keypoint Similarity (OKS)
     def oksAlt(self, groundtruth,predictions,  scale, sigmas, image):

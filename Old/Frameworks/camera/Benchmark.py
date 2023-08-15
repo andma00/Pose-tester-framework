@@ -1,6 +1,7 @@
 import threading
 import time
 
+import pandas as pd
 import psutil
 import tensorflow as tf
 import numpy as np
@@ -17,7 +18,6 @@ class Benchmark:
         self.interpreter = tf.lite.Interpreter(model_path=self.modelpath)
         self.interpreter.allocate_tensors()
         self.outputShape = outputShape
-        self.frameTimes = []
         self.transpose = transpose_shape
 
     def draw_keypoints(self, frame, keypoints, confidence_threshold):
@@ -75,27 +75,12 @@ class Benchmark:
                 if cv2.waitKey(1) & 0xFF == ord('q'):
                     break
                 endTime = time.time()
-                self.frameTimes.append(endTime - startTime)
+                #self.frameTimes.append(endTime - startTime)
+                hwmon.frameTimes.append(endTime - startTime)
                 hwmon.run()
 
             else:
                 break
-        print(f'the first 5 frames are truncated because there is a initialzition spike')
-        npframetimes = np.array(self.frameTimes) * 1000
-        npframetimes = npframetimes[5:]
-
-        plt.plot(np.trunc(npframetimes))
-        plt.title(f'Frame time in ms for model: {self.modelname}')
-        plt.xlabel('Frame')
-        plt.ylabel('Value')
-        yax = plt.gca()
-        yax.set_ylim([0, 1000])
-        plt.show()
-        hwmon.evaluate()
-
-        print(f'Average frame latency in milliseconds: {np.average(np.array(npframetimes))}')
-        print(f'Minimum frame latency in milliseconds: {np.amin(np.array(npframetimes))}')
-        print(f'Max frame latency in milliseconds: {np.amax(npframetimes)}')
         cap.release()
         cv2.destroyAllWindows()
 
@@ -104,8 +89,11 @@ class HWMonitor():
     def __init__(self, modelname):
         self.cpuusage = []
         self.ramusage = []
+        self.frameTimes = []
         self.modelname = modelname
         self.maxMemory = 16
+        self.minFrames = 100
+        self.timeout = 1000
 
     def run(self):
         # Ram usage in GB
@@ -113,14 +101,19 @@ class HWMonitor():
         # CPU Usage in percent over 1 second period
         self.cpuusage.append(psutil.cpu_percent(interval=None))
 
-    def evaluate(self):
-        print(f'Average  ram usage in GB: {np.average(np.array(self.ramusage))}')
-        print(f'Minimum  ram usage in GB: {np.amin(np.array(self.ramusage))}')
-        print(f'Max  ram usage in GB: {np.amax(np.array(self.ramusage))}')
+    def evaluate(self,subject):
+        #print(f'the first 5 frames are truncated because there is a initialzition spike')
+        npframetimes = np.array(self.frameTimes) * 1000
+        #npframetimes = npframetimes[5:]
 
-        print(f'Average cpu usage : {np.average(np.array(self.cpuusage))}')
-        print(f'Minimum cpu usage : {np.amin(np.array(self.cpuusage))}')
-        print(f'Max cpu usage : {np.amax(np.array(self.cpuusage))}')
+        plt.plot(np.trunc(npframetimes))
+        plt.title(f'Frame time in ms for model: {self.modelname}')
+        plt.xlabel('Frame')
+        plt.ylabel('Value')
+        yax = plt.gca()
+        yax.set_ylim([0,self.timeout])
+        self.savePlot(f"FrameTimes_{subject}")
+
 
         plt.plot(self.ramusage)
         plt.title(f'RAM usage in Gigabytes for model: {self.modelname}')
@@ -128,12 +121,56 @@ class HWMonitor():
         plt.ylabel('GB')
         yax = plt.gca()
         yax.set_ylim([0, self.maxMemory])
-        plt.show()
+        self.savePlot(f'RAM_{subject}')
 
         plt.plot(self.cpuusage)
         plt.title(f'CPU usage in percent for model: {self.modelname}')
         plt.xlabel('Frame')
         plt.ylabel('%')
         yax = plt.gca()
-        yax.set_ylim([0, 100])
+        yax.set_ylim([0, self.timeout])
+        self.savePlot(f'CPU_{subject}')
+        self.saveResultsCSV(f'{subject}')
+
+        print(f'Average frame time for {self.modelname}: {np.mean(npframetimes)} ms')
+        print(f'Average RAM usage for {self.modelname}: {np.mean(self.ramusage)} GB')
+        print(f'Average CPU usage for {self.modelname}: {np.mean(self.cpuusage)} %')
+
+    def savePlot(self,filename):
+        plt.savefig(f"/home/andreas/PycharmProjects/pythonProject2/Result/Performance/Performance_{self.modelname}_{filename}.png")
         plt.show()
+
+    def saveResultsCSV(self,filename):
+        # first column frame time, second column ram usage, third column cpu usage
+
+        # if not same size then truncate
+        if not len(self.frameTimes) == len(self.cpuusage) == len(self.ramusage):
+            minsize = min(len(self.frameTimes), len(self.cpuusage), len(self.ramusage))
+            self.frameTimes = self.frameTimes[:minsize]
+            self.cpuusage = self.cpuusage[:minsize]
+            self.ramusage = self.ramusage[:minsize]
+
+
+        # Create a DataFrame
+        df = pd.DataFrame({
+            'Frametimes': self.frameTimes,
+            'CPU Usage': self.cpuusage,
+            'RAM Usage': self.ramusage
+        })
+
+        stats_df = pd.DataFrame({
+            'Frametimes': [np.mean(self.frameTimes), np.min(self.frameTimes), np.max(self.frameTimes)],
+            'CPU Usage': [np.mean(self.cpuusage), np.min(self.cpuusage), np.max(self.cpuusage)],
+            'RAM Usage': [np.mean(self.ramusage), np.min(self.ramusage), np.max(self.ramusage)]
+        }, index=['Average', 'Min', 'Max'])
+
+
+        df.to_csv(f"/home/andreas/PycharmProjects/pythonProject2/Result/Performance_full_{self.modelname}_{filename}.csv", index=False)
+        stats_df.to_csv(f"/home/andreas/PycharmProjects/pythonProject2/Result/Performance/Performance_stats_{self.modelname}_{filename}.csv", index=True)
+
+    def getAverageFrameTime(self):
+        if (len(self.frameTimes) > self.minFrames):
+            print(f'Average frame time for {self.modelname}: {np.average(self.frameTimes[:self.minFrames])*1000} ms')
+            return np.average(self.frameTimes[:self.minFrames])*1000
+        else:
+            return 0

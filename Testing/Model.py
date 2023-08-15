@@ -2,4 +2,6 @@
 from abc import ABC, abstractmethod
 
 class Model(ABC):
-    def run(self):
+    def run_video(self):
+
+

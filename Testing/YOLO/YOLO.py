@@ -10,8 +10,7 @@ from Testing.Stopwatch import Stopwatch
 class YOLObench:
     def __init__(self):
         self.model = YOLO('yolov8n-pose.pt')  # load an official model
-        self.hwmon = HWMonitor('YOLOv8')
-        self.stopwatch = Stopwatch('YOLOv8')
+        self.hwmonitor = HWMonitor('YOLOv8')
 
 
     def run(self,image):
@@ -24,23 +23,27 @@ class YOLObench:
 
     def run_video(self,video):
         cap = cv2.VideoCapture(video)
+        currentframe = 0
         while cap.isOpened():
             success, image = cap.read()
-            self.stopwatch.start()
-            self.hwmon.run()
+            startTime = time.time()
 
             if success:
                 # Run YOLOv8 inference on the frame
                 results = self.model(image)
-                self.stopwatch.stop()
-
+                endTime = time.time()
+                self.hwmonitor.frameTimes.append(endTime - startTime)
+                if (self.hwmonitor.getAverageFrameTime() > self.hwmonitor.timeout) :
+                     print("YOLOv8 : Frame time too high, exiting")
+                     break
                 # Visualize the results on the frame
                 #annotated_frame = results[0].plot()
                 #cv2.imshow("YOLOv8 Inference", annotated_frame)
 
-                cv2.putText(image, str(int(self.stopwatch.getcurrentLatency()*1000)), (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 0, 255), 2)
-                cv2.imshow('Frame', image)
-
+                self.hwmonitor.run()
+                #cv2.imshow('Frame', image)
+                currentframe += 1
+                print(f'Frame {currentframe} : {endTime - startTime}')
                 # Break the loop if 'q' is pressed
                 if cv2.waitKey(1) & 0xFF == ord("q"):
                     break
@@ -52,5 +55,3 @@ class YOLObench:
 
         cap.release()
         cv2.destroyAllWindows()
-        self.stopwatch.evaluate()
-        self.hwmon.evaluate()

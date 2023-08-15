@@ -1,3 +1,5 @@
+import time
+
 import torch, detectron2
 
 from Old.Frameworks.camera.Benchmark import HWMonitor
@@ -34,6 +36,7 @@ class DetectronPose:
         cfg.MODEL.WEIGHTS = model_zoo.get_checkpoint_url("COCO-Keypoints/keypoint_rcnn_R_50_FPN_3x.yaml")
         cfg.MODEL.DEVICE = 'cpu'
         self.predictor = DefaultPredictor(cfg)
+        self.hwmonitor = HWMonitor('Detectron')
     def run(self,image):
         width = image.shape[1]
         height = image.shape[0]
@@ -58,23 +61,27 @@ class DetectronPose:
         cfg.MODEL.DEVICE = 'cpu'
         predictor = DefaultPredictor(cfg)
         keypoints = []
-        stopwatch = Stopwatch('Detectron')
-        hwmon = HWMonitor('Detectron')
+        currentframe = 0
         while cap.isOpened():
             success, image = cap.read()
-            stopwatch.start()
+            startTime = time.time()
             if not success:
                 print("Video ended")
                 break
             predictor(image)
-            hwmon.run()
-            stopwatch.stop()
+
+            endTime = time.time()
+            self.hwmonitor.frameTimes.append(endTime - startTime)
+            if (self.hwmonitor.getAverageFrameTime() > self.hwmonitor.timeout) :
+                print("Detectron : Frame time too high, exiting")
+                break
+
             if cv2.waitKey(1) & 0xFF == ord('q'):
                 break
 
-            cv2.putText(image, str(int(stopwatch.getcurrentLatency()*1000)), (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 0, 255), 2)
-            cv2.imshow('Frame', image)
+            self.hwmonitor.run()
+            currentframe += 1
+            print(f'Frame {currentframe} : {endTime - startTime}')
+            #cv2.imshow('Frame', image)
         cap.release()
         cv2.destroyAllWindows()
-        stopwatch.evaluate()
-        hwmon.evaluate()
