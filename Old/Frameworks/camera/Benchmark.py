@@ -128,7 +128,7 @@ class HWMonitor():
         plt.xlabel('Frame')
         plt.ylabel('%')
         yax = plt.gca()
-        yax.set_ylim([0, self.timeout])
+        yax.set_ylim([0, 100])
         self.savePlot(f'CPU_{subject}')
         self.saveResultsCSV(f'{subject}')
 

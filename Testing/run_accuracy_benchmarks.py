@@ -19,20 +19,6 @@ from Testing.MotionCapture.MotionCaptureUtil import MotionCaptureTool
 
 
 
-def evaluateresultsformodelallsubjects(modelname, subjects):
-    ious = np.empty((0, 10))
-    maps = np.empty((0, 1))
-    for subject in subjects:
-        df = pd.read_csv(f'AP_{modelname}_MotionCapture{subject}.csv')
-        # get last row as numpy array :
-        lastrow = df.iloc[-1].to_numpy()
-        # mean of lastrow :
-        mean = np.mean(lastrow)
-        ious = np.vstack((ious, lastrow))
-        maps = np.vstack((maps, mean))
-    print(f'average AP.5 for {modelname} is {np.average(ious[:, 0])}')
-    print(f'average AP.95 for {modelname} is {np.average(ious[:, -1])}')
-    print(f'average map for {modelname} is {np.average(maps)}')
 
 
 # frame_indices = [10]
@@ -57,9 +43,6 @@ sample_amount = 250
 random.seed(1)
 frame_indices = random.sample(range(0, 999), sample_amount)
 ds = deeplake.load("hub://activeloop/lsp-test")
-
-for MODEL in MODELNAMES:
-        evaluateresultsformodelallsubjects(MODEL, SUBJECTS)
 
 for SUBJECT in SUBJECTS:
     FILENAME = f'LSP'
