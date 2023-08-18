@@ -42,7 +42,7 @@ class LWOpenpose:
         img = cv2.resize(img, (256, 256))
         return img
 
-    def run_image(self, img):
+    def run(self, img):
         img = cv2.cvtColor(img, cv2.COLOR_RGB2BGR)
         width = img.shape[1]
         height = img.shape[0]

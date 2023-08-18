@@ -3,11 +3,32 @@ import numpy as np
 
 
 class ImageJitter:
-    def __init__(self, image_path, intensity):
-        self.image = cv2.imread(image_path)
+
+
+    def __init__(self, intensity,test):
         self.intensity = intensity
         self.var = 50
+        self.test = test
 
+    def run(self,image):
+        self.image = image
+        match self.test:
+            case 'gaussian_noise':
+                return self.add_gaussian_noise()
+            case 'blur':
+                return self.add_blur()
+            case 'resolution':
+                return self.change_resolution()
+            case 'resolution_no_upsample':
+                return self.change_resolution_no_upsample()
+            case 'brighter':
+                return self.brighter()
+            case 'darker':
+                return self.darker()
+            case 'more_contrast':
+                return self.more_contrast()
+            case 'less_contrast':
+                return self.less_contrast()
     def add_gaussian_noise(self):
         row, col, ch = self.image.shape
         sigma = self.var ** 1 / self.intensity
@@ -68,25 +89,4 @@ class ImageJitter:
         cv2.waitKey(0)
         cv2.destroyAllWindows()
 
-
-if __name__ == "__main__":
-    jitter = ImageJitter("/home/andreas/PycharmProjects/pythonProject2/Old/Frameworks/footage/test_image3.jpg",2)
-
-    # Example usages:
-    noisy_img = jitter.add_gaussian_noise()
-    blurred_img = jitter.add_blur()
-    low_res_img = jitter.change_resolution()
-    bright_img = jitter.brighter()
-    more_contrast_img = jitter.more_contrast()
-    darker_img = jitter.darker()
-    less_contrast_img = jitter.less_contrast()
-
-    jitter.display_image(blurred_img, "Blurred Image")
-    jitter.display_image(low_res_img, "Low Resolution Image")
-    jitter.display_image(noisy_img, "Noisy Image")
-
-    jitter.display_image(bright_img, "Brightened Image")
-    jitter.display_image(more_contrast_img, "Contrast Adjusted Image")
-    jitter.display_image(darker_img, "Darkened Image")
-    jitter.display_image(less_contrast_img, "Contrast Adjusted Image")
 

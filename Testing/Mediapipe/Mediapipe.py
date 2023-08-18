@@ -14,7 +14,7 @@ from matplotlib import pyplot as plt
 
 # Mediapipe default settings used
 class Mediapipe:
-    def __init__(self, runningmode='video'):
+    def __init__(self, runningmode):
         BaseOptions = mp.tasks.BaseOptions
         self.PoseLandmarker = mp.tasks.vision.PoseLandmarker
         if runningmode == 'video':

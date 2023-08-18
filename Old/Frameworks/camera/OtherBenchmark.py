@@ -1,4 +1,5 @@
 import time
+from abc import abstractmethod
 
 import numpy as np
 import pandas as pd
@@ -215,7 +216,7 @@ class OtherBenchmark:
 
     def getMeanAveragePrecision(self):
         return np.mean(self.ap[-1, :])
-    def drawGraphs(self):
+    def drawGraphs(self,filename):
         # draw precision graph and mAP graph for every OKS threshold
 
         for i in range(len(self.iouthresholds)):
@@ -225,15 +226,14 @@ class OtherBenchmark:
 
         print(f"mAP: {self.getMeanAveragePrecision()*100} for Model: {self.modelname}")
         print(f"APs: {self.ap[-1,:]} for Model: {self.modelname}")
-
-    def savePlot(self,filename):
-        plt.savefig(f"Result/AP_{self.modelname}_{filename}.png")
+        plt.savefig(f"/home/andreas/PycharmProjects/pythonProject2/Result/AP_{self.modelname}_{filename}.png")
         plt.show()
+        self.saveResultsCSV(filename)
 
     def saveResultsCSV(self,filename):
         # save results to csv
         df = pd.DataFrame(self.ap, columns=self.iouthresholds)
-        df.to_csv(f"Result/AP_{self.modelname}_{filename}.csv", index=False)
+        df.to_csv(f"/home/andreas/PycharmProjects/pythonProject2/Result/AP_{self.modelname}_{filename}.csv", index=False)
 
     def drawBoundingBox(self, image, bbox):
         cv2.rectangle(image, (bbox[0], bbox[1]), (bbox[2], bbox[3]), (0, 255, 255), thickness=1)
@@ -263,6 +263,9 @@ class OtherBenchmark:
         #         cv2.putText(image, str(model_edge[0]), jointOrigin, cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 255, 0), 1)
         #         cv2.putText(image, str(model_edge[1]), jointTarget, cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 255, 0), 1)
 
+    @abstractmethod
+    def preprocess(self,image,groundtruth,imagedimensions):
+        pass
 
 
 
