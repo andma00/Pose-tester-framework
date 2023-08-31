@@ -8,14 +8,6 @@ import cv2
 import deeplake
 import random
 
-dataset = 'MOCAP'
-
-DATASET_POINTS = None
-DATASET_EDGES = None
-DATASET_DEVIATION = None
-indices = []
-
-
 # TODO show which images have NO humans detected
 # image = cv2.imread('/home/andreas/PycharmProjects/pythonProject2/Old/Frameworks/footage/test_image5.jpg')
 # groundtruth = np.random.rand(14, 3) * np.array([image.shape[1], image.shape[0],1])
@@ -24,6 +16,14 @@ indices = []
 # groundtruth = ds.keypoints[rando].numpy()
 
 # frame_indices = [10]
+
+dataset = 'MOCAP'
+#dataset = 'LSP'
+
+DATASET_POINTS = None
+DATASET_EDGES = None
+DATASET_DEVIATION = None
+indices = []
 
 SUBJECTS = [
     'AMa',
@@ -39,9 +39,11 @@ if dataset == 'LSP':
     DATASET_POINTS = Constants.LSP
     DATASET_EDGES = Constants.LSP_EDGES
     DATASET_DEVIATION = Constants.LSP_DEVIATION
-    sample_amount = 20
+    # 250 for accuracy benchmark
+    sample_amount = 50
     random.seed(1)
     indices = random.sample(range(0, 999), sample_amount)
+
     ds = deeplake.load("hub://activeloop/lsp-test")
     def preprocess_dataset(i):
         image = ds.images[i].numpy()
@@ -61,7 +63,8 @@ elif dataset == 'MOCAP':
     DATASET_EDGES = Constants.MOCAP_EDGES
     DATASET_DEVIATION = Constants.MOCAP_DEVIATION
 
-    MotionCapture = MotionCaptureTool(SUBJECTS,0,0,2)
+    #default = 2, robustness = 5, slow models = 10
+    MotionCapture = MotionCaptureTool(SUBJECTS,0,0,10)
 
     #totalframes = 60 * 120
     #indices = range(0, totalframes - MotionCapture.frameStep, MotionCapture.frameStep)
@@ -99,8 +102,10 @@ yolo = Models.YOLOPose('YOLO v8', '', [640, 320], [1, 17, 2], Constants.COCO_EDG
 
 detectron = Models.Detectron('Detectron', '', [640, 320], [1, 17, 2], Constants.COCO_EDGES, Constants.COCO, DATASET_EDGES,
                            DATASET_POINTS, DATASET_DEVIATION)
+densePose = Models.DensePose('densePose', '', [640, 320], [1, 17, 2], Constants.COCO_EDGES, Constants.COCO, DATASET_EDGES,
+                             DATASET_POINTS, DATASET_DEVIATION)
 
-LWOpenPose = Models.LightweightOpenPose('Lightweight OpenPose', '', [256, 256], [17, 2], Constants.OPENPOSE_EDGES,
-                            Constants.OPENPOSE, DATASET_EDGES, DATASET_POINTS, DATASET_DEVIATION)
+lwopenpose = Models.LightweightOpenPose('Lightweight OpenPose', '', [256, 256], [17, 2], Constants.OPENPOSE_EDGES,
+                                        Constants.OPENPOSE, DATASET_EDGES, DATASET_POINTS, DATASET_DEVIATION)
 
 

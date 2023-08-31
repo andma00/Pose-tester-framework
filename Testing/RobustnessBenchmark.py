@@ -1,3 +1,5 @@
+import math
+
 import cv2
 import numpy as np
 
@@ -7,31 +9,30 @@ class ImageJitter:
 
     def __init__(self, intensity,test):
         self.intensity = intensity
-        self.var = 50
-        self.test = test
-
+        self.var = 20
+        match test:
+            case 'gaussian_noise':
+                self.test = self.add_gaussian_noise
+            case 'blur':
+                self.test = self.add_blur
+            case 'downsample':
+                self.test = self.change_resolution
+            case 'downsample_no_upsample':
+                self.test = self.change_resolution_no_upsample
+            case 'brighter':
+                self.test = self.brighter
+            case 'darker':
+                self.test = self.darker
+            case 'more_contrast':
+                self.test = self.more_contrast
+            case 'less_contrast':
+                self.test = self.less_contrast
     def run(self,image):
         self.image = image
-        match self.test:
-            case 'gaussian_noise':
-                return self.add_gaussian_noise()
-            case 'blur':
-                return self.add_blur()
-            case 'resolution':
-                return self.change_resolution()
-            case 'resolution_no_upsample':
-                return self.change_resolution_no_upsample()
-            case 'brighter':
-                return self.brighter()
-            case 'darker':
-                return self.darker()
-            case 'more_contrast':
-                return self.more_contrast()
-            case 'less_contrast':
-                return self.less_contrast()
+        return self.test()
     def add_gaussian_noise(self):
         row, col, ch = self.image.shape
-        sigma = self.var ** 1 / self.intensity
+        sigma = self.var * self.intensity
         # mean = 1 / self.intensity
         mean = 0
         gauss = np.random.normal(mean * self.intensity, sigma, (row, col, ch))
@@ -39,23 +40,28 @@ class ImageJitter:
         noisy = self.image + gauss
         return np.clip(noisy, 0, 255).astype(np.uint8)
 
-    def add_blur(self, kernel_size=5):
-        return cv2.GaussianBlur(self.image, (kernel_size, kernel_size), 0)
+    def add_blur(self):
+        sigma = 2 ** self.intensity
+        return cv2.GaussianBlur(self.image, (0,0),sigma,sigma)
 
     def change_resolution(self):
-        scale_factor = 1 / self.intensity
+        scale_factor = 1 / (self.intensity*2)
         # Downsample
         small = cv2.resize(self.image, (0, 0), fx=scale_factor, fy=scale_factor)
+        print(f'downsampled from {self.image.shape} to {small.shape}')
         # Upsample
         return cv2.resize(small, (self.image.shape[1], self.image.shape[0]))
 
     def change_resolution_no_upsample(self):
-        scale_factor = 1 / self.intensity
+        scale_factor = 1 / (self.intensity*2)
         # Downsample
-        return cv2.resize(self.image, (0, 0), fx=scale_factor, fy=scale_factor)
+        small = cv2.resize(self.image, (0, 0), fx=scale_factor, fy=scale_factor)
+        print(f'downsampled from {self.image.shape} to {small.shape}')
+        return small
 
     def adjust_brightness(self, factor):
         # Convert to HSV
+        print(f'adjusting brightness by {factor}')
         hsv = cv2.cvtColor(self.image, cv2.COLOR_BGR2HSV)
         hsv = np.array(hsv, dtype=np.float64)
         hsv[:, :, 2] = hsv[:, :, 2] * factor
@@ -64,6 +70,7 @@ class ImageJitter:
         return cv2.cvtColor(hsv, cv2.COLOR_HSV2BGR)
 
     def adjust_contrast(self, factor):
+        print(f'adjusting contrast by {factor}')
         f = 131 * (factor - 1) + 127
         alpha_c = f / 127
         gamma_c = 127 * (1 - factor)

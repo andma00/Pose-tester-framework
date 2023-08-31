@@ -139,7 +139,7 @@ class OtherBenchmark:
         # oks = self.oks(groundtruth_normalized, ordered_kpts, visibility, image, sigmas)
         #scale = self.calcScale(ordered_groundtruth[:, 0], ordered_groundtruth[:, 1],image)
         scale = np.sqrt(width * height)
-        current_oks = self.oksAlt(ordered_groundtruth, ordered_kpts, scale, ordered_sigmas,image)
+        current_oks = self.calculate_oks(ordered_groundtruth, ordered_kpts, scale, ordered_sigmas, image)
         #visibility = np.ones(len(ordered_kpts))
         #current_oks = self.oks(ordered_groundtruth, ordered_kpts, visibility, image, ordered_sigmas)
         #print(f"OKS: {current_oks}")
@@ -184,8 +184,44 @@ class OtherBenchmark:
 
         cap.release()
 
+    # Percentage of Correct Keypoints (PCKh)
+    def calculate_pckh(self,gt_keypoints, predicted_keypoints, threshold, image_size):
+        """
+        Calculate the Percentage of Correct Keypoints (PCKh) metric.
+
+        Args:
+            gt_keypoints (numpy.ndarray): Ground truth keypoints, shape (num_keypoints, 2).
+            predicted_keypoints (numpy.ndarray): Predicted keypoints, shape (num_keypoints, 2).
+            threshold (float): Threshold distance for correctness evaluation.
+            image_size (tuple): Tuple containing the height and width of the image.
+
+        Returns:
+            float: PCKh score.
+        """
+        assert gt_keypoints.shape == predicted_keypoints.shape, "Keypoints arrays must have the same shape"
+        assert len(image_size) == 2, "Image size should be a tuple containing height and width"
+
+        num_keypoints = gt_keypoints.shape[0]
+        num_correct = 0
+
+        for i in range(num_keypoints):
+            gt_point = gt_keypoints[i]
+            predicted_point = predicted_keypoints[i]
+
+            # Calculate the distance between the ground truth and predicted keypoints
+            distance = np.linalg.norm(gt_point - predicted_point)
+
+            # Normalize the distance by the head size (diagonal of the image)
+            normalized_distance = distance / np.sqrt(image_size[0] ** 2 + image_size[1] ** 2)
+
+            if normalized_distance <= threshold:
+                num_correct += 1
+
+        pckh_score = num_correct / num_keypoints * 100.0
+        return pckh_score
+
     # Object Keypoint Similarity (OKS)
-    def oksAlt(self, groundtruth,predictions,  scale, sigmas, image):
+    def calculate_oks(self, groundtruth, predictions, scale, sigmas, image):
         #groundtruth = self.FromImageSpace(image.shape[1], image.shape[0], groundtruth)
         predictions = self.ToImageSpace(image.shape[1], image.shape[0], predictions)
         #print(f"predictions: {predictions}")

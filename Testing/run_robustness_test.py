@@ -3,7 +3,7 @@ from RobustnessBenchmark import ImageJitter
 
 FILENAME = f'{setup.dataset}'
 
-#TODO LWPOSE and DETECTRON
+# TODO LWPOSE and DETECTRON
 
 models = [
     setup.movenet,
@@ -11,22 +11,23 @@ models = [
     setup.mediapipe,
     setup.openpose,
     setup.yolo,
-    #setup.detectron,
-    #setup.LWOpenPose
+    setup.detectron,
+    setup.lwopenpose
 ]
 
 Intensity = {
-    #"low" : 1.5,
-    #"medium" : 1.75,
-    "high" : 2
+    "low": 1.5,
+    # "medium" : 1.75,
+    "high": 2
 }
 # TODO run baseline with framestep 10
 TESTS = [
-    #'baseline'
+     'baseline'
     'gaussian_noise',
     'blur',
-    #'resolution',
-    'resolution_no_upsample',
+    # lsp already low res
+    'downsample',
+    # 'downsample_no_upsample'.
     'brighter',
     'darker',
     'more_contrast',
@@ -39,10 +40,12 @@ if setup.dataset == 'LSP':
             robustnessBenchmark = ImageJitter(Intensity, test)
             for model in models:
                 for i in setup.indices:
-                    print(f'Image {i}')
+                    print(f'I : {i} S : {0} M : {model} T : {test} I : {IntensityLabel}')
                     image, groundtruth = setup.preprocess_dataset(i)
-                    keypoints, visibilities, image, groundtruth = model.preprocess(image, groundtruth, model.inputdimensions)
-                    image = robustnessBenchmark.run(image)
+                    if not test == 'baseline':
+                        image = robustnessBenchmark.run(image)
+                    keypoints, visibilities, image, groundtruth = model.preprocess(image, groundtruth,
+                                                                                   model.inputdimensions)
                     model.infer_image(image, groundtruth, keypoints, False)
                 model.drawGraphs(FILENAME + f'_robustness_{test}_{IntensityLabel}')
 
@@ -50,15 +53,15 @@ elif setup.dataset == 'MOCAP':
     for IntensityLabel, Intensity in Intensity.items():
         for test in TESTS:
             robustnessBenchmark = ImageJitter(Intensity, test)
-            #TODO maybe add all subjects :
-            #for subject in range(len(setup.MotionCapture.subjects) - 1):
+            # TODO maybe add all subjects :
             for model in models:
+                # for i in range(1):
                 for i in setup.MotionCapture.indices:
                     print(f'I : {i} S : {0} M : {model} T : {test} I : {IntensityLabel}')
                     image, groundtruth = setup.preprocess_dataset(i)
+                    if not test == 'baseline':
+                        image = robustnessBenchmark.run(image)
                     keypoints, visibilities, image, groundtruth = model.preprocess(image, groundtruth,
                                                                                    model.inputdimensions)
-                    image = robustnessBenchmark.run(image)
                     model.infer_image(image, groundtruth, keypoints, False)
                 model.drawGraphs(FILENAME + f'_robustness_{test}_{IntensityLabel}')
-            #setup.MotionCapture.iterateSubjects()

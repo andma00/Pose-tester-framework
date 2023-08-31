@@ -4,6 +4,7 @@ import numpy as np
 from Old.Frameworks.camera import Preprocessing
 from Old.Frameworks.camera.OtherBenchmark import OtherBenchmark
 from Old.Frameworks.camera import Openpose as op
+from Testing.DensePoseBench.denseposeBench import densepose
 from Testing.LightweightOpenpose.LWOpenpose import LWOpenpose
 from Testing.Mediapipe.Mediapipe import Mediapipe
 from Testing.YOLO.YOLO import YOLObench
@@ -192,6 +193,17 @@ class Detectron(OtherBenchmark):
         keypoints = model.model.run(image)
         visibilities = np.ones((17, 1))
         return keypoints, visibilities, image, groundtruth
+class DensePose(OtherBenchmark):
+    def __init__(self, modelname, modelpath, inputdimensions, outputShape, modeledges, modelparse, datasetedges,
+                 datasetparse, deviationsigmas):
+        super().__init__(modelname, modelpath, inputdimensions, outputShape, modeledges, modelparse, datasetedges,
+                         datasetparse, deviationsigmas)
+        self.model = densepose()
+    def preprocess(model,image,groundtruth, inputdimensions):
+        keypoints = model.model.run(image)
+        visibilities = np.ones((17, 1))
+        return keypoints, visibilities, image, groundtruth
+
 class MediaPipe(OtherBenchmark):
     def __init__(self, modelname, modelpath, inputdimensions, outputShape, modeledges, modelparse, datasetedges,
                  datasetparse, deviationsigmas):

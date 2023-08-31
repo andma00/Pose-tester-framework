@@ -7,7 +7,7 @@ import time
 
 from Testing.Stopwatch import Stopwatch
 
-MODEL_PATH = '/home/andreas/PycharmProjects/pythonProject2/Testing/Mediapipe/pose_landmarker_full.task'
+MODEL_PATH = '/home/andreas/PycharmProjects/pythonProject2/Testing/Mediapipe/pose_landmarker_lite.task'
 import numpy as np
 from matplotlib import pyplot as plt
 
@@ -90,6 +90,21 @@ class Mediapipe:
         cap.release()
         cv2.destroyAllWindows()
 
+    def run_video_frame(self,frame):
+        #image = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
+        timestamp = time.time()
+
+        mp_image = mp.Image(image_format=mp.ImageFormat.SRGB, data=frame)
+        pose_result = None
+
+        pose_result = self.pose_landmarker.detect_for_video(mp_image, int(timestamp))
+
+        # landmarks = pose_result.pose_landmarks
+        if len(pose_result.pose_landmarks) == 0:
+            print("No landmarks found")
+            return np.ones((33, 2))
+
+        return self.normalizedLandmarksToArray(pose_result.pose_landmarks[0], frame)[:, :2]
 
 
 

@@ -114,7 +114,6 @@ class HWMonitor():
         yax.set_ylim([0,self.timeout])
         self.savePlot(f"FrameTimes_{subject}")
 
-
         plt.plot(self.ramusage)
         plt.title(f'RAM usage in Gigabytes for model: {self.modelname}')
         plt.xlabel('Frame')
