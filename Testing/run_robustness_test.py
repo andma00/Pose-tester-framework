@@ -5,16 +5,6 @@ FILENAME = f'{setup.dataset}'
 
 # TODO LWPOSE and DETECTRON
 
-models = [
-    setup.movenet,
-    setup.blazepose,
-    setup.mediapipe,
-    setup.openpose,
-    setup.yolo,
-    setup.detectron,
-    setup.lwopenpose
-]
-
 Intensity = {
     "low": 1.5,
     # "medium" : 1.75,
@@ -34,11 +24,12 @@ TESTS = [
     'less_contrast',
 ]
 
+setup.MotionCapture.frameStep = 5
 if setup.dataset == 'LSP':
     for IntensityLabel, Intensity in Intensity.items():
         for test in TESTS:
             robustnessBenchmark = ImageJitter(Intensity, test)
-            for model in models:
+            for model in setup.models:
                 for i in setup.indices:
                     print(f'I : {i} S : {0} M : {model} T : {test} I : {IntensityLabel}')
                     image, groundtruth = setup.preprocess_dataset(i)
@@ -54,7 +45,7 @@ elif setup.dataset == 'MOCAP':
         for test in TESTS:
             robustnessBenchmark = ImageJitter(Intensity, test)
             # TODO maybe add all subjects :
-            for model in models:
+            for model in setup.models:
                 # for i in range(1):
                 for i in setup.MotionCapture.indices:
                     print(f'I : {i} S : {0} M : {model} T : {test} I : {IntensityLabel}')

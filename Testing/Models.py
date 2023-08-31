@@ -4,7 +4,7 @@ import numpy as np
 from Old.Frameworks.camera import Preprocessing
 from Old.Frameworks.camera.OtherBenchmark import OtherBenchmark
 from Old.Frameworks.camera import Openpose as op
-from Testing.DensePoseBench.denseposeBench import densepose
+from Testing.DensePoseBench.denseposeBench import denseposeBench
 from Testing.LightweightOpenpose.LWOpenpose import LWOpenpose
 from Testing.Mediapipe.Mediapipe import Mediapipe
 from Testing.YOLO.YOLO import YOLObench
@@ -198,7 +198,7 @@ class DensePose(OtherBenchmark):
                  datasetparse, deviationsigmas):
         super().__init__(modelname, modelpath, inputdimensions, outputShape, modeledges, modelparse, datasetedges,
                          datasetparse, deviationsigmas)
-        self.model = densepose()
+        self.model = denseposeBench()
     def preprocess(model,image,groundtruth, inputdimensions):
         keypoints = model.model.run(image)
         visibilities = np.ones((17, 1))

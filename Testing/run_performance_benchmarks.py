@@ -9,28 +9,30 @@ for SUBJECT in models.SUBJECTS:
     # DATASET_EDGES = Constants.LSP_EDGES
     # DATASET_DEVIATION = Constants.LSP_DEVIATION
 
-    models.detectron.run_video(VIDEO_PATH)
-    models.detectron.hwmonitor.evaluate(f'{SUBJECT}_Intense')
-
-    models.yolo.run_video(VIDEO_PATH)
-    models.yolo.hwmonitor.evaluate(f'{SUBJECT}_Intense')
-    #
-
-    models.lwopenpose.run_video(VIDEO_PATH)
-    models.lwopenpose.hwmonitor.evaluate(f'{SUBJECT}_Intense')
-
-    models.openpose.infer_video(VIDEO_PATH)
-    models.openpose.hwmonitor.evaluate(f'{SUBJECT}_Intense')
+    #models.detectron.run_video(VIDEO_PATH)
+    #models.detectron.hwmonitor.evaluate(f'{SUBJECT}_Intense')
+#
+    #models.yolo.run_video(VIDEO_PATH)
+    #models.yolo.hwmonitor.evaluate(f'{SUBJECT}_Intense')
+    ##
+    #models.lwopenpose.run_video(VIDEO_PATH)
+    #models.lwopenpose.hwmonitor.evaluate(f'{SUBJECT}_Intense')
+#
+    #models.openpose.infer_video(VIDEO_PATH)
+    #models.openpose.hwmonitor.evaluate(f'{SUBJECT}_Intense')
+#
+#
+    #models.movenet.infer_video(VIDEO_PATH)
+    #models.movenet.hwmonitor.evaluate(f'{SUBJECT}_Intense')
+    ##
+    #models.blazepose.infer_video(VIDEO_PATH)
+    #models.blazepose.hwmonitor.evaluate(f'{SUBJECT}_Intense')
 
     # switch to 'video' for video inference
-    models.mediapipe.infer_video(VIDEO_PATH)
-    models.mediapipe.hwmonitor.evaluate(f'{SUBJECT}_Intense')
+    mediapipeBench = Mediapipe('video')
+    mediapipeBench.run_video(VIDEO_PATH)
+    mediapipeBench.hwmonitor.evaluate(f'{SUBJECT}_Intense')
 
-    models.movenet.infer_video(VIDEO_PATH)
-    models.movenet.hwmonitor.evaluate(f'{SUBJECT}_Intense')
-    #
-    models.blazepose.infer_video(VIDEO_PATH)
-    models.blazepose.hwmonitor.evaluate(f'{SUBJECT}_Intense')
 
 
 

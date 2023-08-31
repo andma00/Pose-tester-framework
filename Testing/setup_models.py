@@ -32,6 +32,8 @@ SUBJECTS = [
     'CMetin',
     'MZens'
 ]
+
+
 def preprocess_dataset(i):
     pass
 
@@ -64,13 +66,12 @@ elif dataset == 'MOCAP':
     DATASET_DEVIATION = Constants.MOCAP_DEVIATION
 
     #default = 2, robustness = 5, slow models = 10
-    MotionCapture = MotionCaptureTool(SUBJECTS,0,0,10)
+    MotionCapture = MotionCaptureTool(SUBJECTS,0,0,2)
+    indices = range(0,MotionCapture.maxFrames, MotionCapture.frameStep)
 
     #totalframes = 60 * 120
     #indices = range(0, totalframes - MotionCapture.frameStep, MotionCapture.frameStep)
     def preprocess_dataset(i):
-        if i >= MotionCapture.maxFrames:
-            i = MotionCapture.maxFrames - MotionCapture.frameStep
         image = MotionCapture.getFrame(i)
         groundtruth = MotionCapture.getKeypoints(i)
         groundtruth = groundtruth.astype(np.float32)
@@ -102,10 +103,16 @@ yolo = Models.YOLOPose('YOLO v8', '', [640, 320], [1, 17, 2], Constants.COCO_EDG
 
 detectron = Models.Detectron('Detectron', '', [640, 320], [1, 17, 2], Constants.COCO_EDGES, Constants.COCO, DATASET_EDGES,
                            DATASET_POINTS, DATASET_DEVIATION)
-densePose = Models.DensePose('densePose', '', [640, 320], [1, 17, 2], Constants.COCO_EDGES, Constants.COCO, DATASET_EDGES,
-                             DATASET_POINTS, DATASET_DEVIATION)
-
 lwopenpose = Models.LightweightOpenPose('Lightweight OpenPose', '', [256, 256], [17, 2], Constants.OPENPOSE_EDGES,
                                         Constants.OPENPOSE, DATASET_EDGES, DATASET_POINTS, DATASET_DEVIATION)
+models = [
+    movenet,
+    blazepose,
+    mediapipe,
+    openpose,
+    yolo,
+    detectron,
+    lwopenpose
+]
 
 
