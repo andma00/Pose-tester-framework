@@ -1,18 +1,25 @@
-import setup_models as setup
+import os
+import random
+
+import cv2
+import numpy as np
+import pandas as pd
+
+
+from setup_models import Setup
+setup = Setup('MOCAP')
+setup.setup_models()
+
+
 from RobustnessBenchmark import ImageJitter
 
-FILENAME = f'{setup.dataset}'
-
-# TODO LWPOSE and DETECTRON
-
-Intensity = {
+INTENSITIES = {
     "low": 1.5,
     # "medium" : 1.75,
-    "high": 2
+    "high": 3
 }
-# TODO run baseline with framestep 10
 TESTS = [
-     'baseline'
+     #'baseline'
     'gaussian_noise',
     'blur',
     # lsp already low res
@@ -24,35 +31,43 @@ TESTS = [
     'less_contrast',
 ]
 
-setup.MotionCapture.frameStep = 5
+indices = []
 if setup.dataset == 'LSP':
-    for IntensityLabel, Intensity in Intensity.items():
-        for test in TESTS:
-            robustnessBenchmark = ImageJitter(Intensity, test)
-            for model in setup.models:
-                for i in setup.indices:
-                    print(f'I : {i} S : {0} M : {model} T : {test} I : {IntensityLabel}')
-                    image, groundtruth = setup.preprocess_dataset(i)
-                    if not test == 'baseline':
-                        image = robustnessBenchmark.run(image)
-                    keypoints, visibilities, image, groundtruth = model.preprocess(image, groundtruth,
-                                                                                   model.inputdimensions)
-                    model.infer_image(image, groundtruth, keypoints, False)
-                model.drawGraphs(FILENAME + f'_robustness_{test}_{IntensityLabel}')
-
+    sample_amount = 50
+    indices = random.sample(range(0, 999), sample_amount)
 elif setup.dataset == 'MOCAP':
-    for IntensityLabel, Intensity in Intensity.items():
-        for test in TESTS:
-            robustnessBenchmark = ImageJitter(Intensity, test)
-            # TODO maybe add all subjects :
-            for model in setup.models:
-                # for i in range(1):
-                for i in setup.MotionCapture.indices:
-                    print(f'I : {i} S : {0} M : {model} T : {test} I : {IntensityLabel}')
-                    image, groundtruth = setup.preprocess_dataset(i)
-                    if not test == 'baseline':
-                        image = robustnessBenchmark.run(image)
-                    keypoints, visibilities, image, groundtruth = model.preprocess(image, groundtruth,
-                                                                                   model.inputdimensions)
-                    model.infer_image(image, groundtruth, keypoints, False)
-                model.drawGraphs(FILENAME + f'_robustness_{test}_{IntensityLabel}')
+    framestep = 5
+    indices = range(0,setup.MotionCapture.maxFrames-1, framestep)
+
+# debug
+#indices = [0]
+
+for IntensityLabel, Intensity in INTENSITIES.items():
+    columns = []
+    rows = []
+    for test in TESTS:
+        robustnessBenchmark = ImageJitter(Intensity, test)
+        for model in setup.models:
+            for i in indices:
+                print(f'I : {i} S : {0} M : {model.modelname} T : {test} I : {IntensityLabel}')
+                image, groundtruth = setup.preprocess_dataset(i)
+                if not test == 'baseline':
+                    image = robustnessBenchmark.run(image)
+                keypoints, visibilities, image, groundtruth = model.preprocess(image, groundtruth,
+                                                                               model.inputdimensions)
+                model.infer_image(image, groundtruth, keypoints, True)
+            #model.drawGraphs(f'{setup.dataset}_robustness_{test}_{IntensityLabel}')
+            columns.append(model.getMeanAveragePrecision())
+        rows.append(columns)
+        columns = []
+    print(f'Intensity : {IntensityLabel} , Data : {setup.dataset}')
+    rows = np.array(rows)
+    print(rows)
+    df = pd.DataFrame(rows, columns=[model.modelname for model in setup.models], index=TESTS)
+    #df.to_csv(f'{setup.dataset}_{IntensityLabel}_robustness.csv')
+
+if setup.dataset == 'MOCAP':
+    setup.MotionCapture.stop()
+
+#os.system("sudo systemctl suspend")
+

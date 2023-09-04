@@ -1,14 +1,15 @@
 
 import numpy as np
+import cv2
 
 from Old.Frameworks.camera import Preprocessing
 from Old.Frameworks.camera.OtherBenchmark import OtherBenchmark
 from Old.Frameworks.camera import Openpose as op
-from Testing.DensePoseBench.denseposeBench import denseposeBench
 from Testing.LightweightOpenpose.LWOpenpose import LWOpenpose
 from Testing.Mediapipe.Mediapipe import Mediapipe
 from Testing.YOLO.YOLO import YOLObench
 from Testing.detectronPose.DetectronPose import DetectronPose
+
 def bounding_box(image, keypoints):
     """
     :param image: (np.ndarray) image
@@ -189,16 +190,6 @@ class Detectron(OtherBenchmark):
         super().__init__(modelname, modelpath, inputdimensions, outputShape, modeledges, modelparse, datasetedges,
                          datasetparse, deviationsigmas)
         self.model = DetectronPose()
-    def preprocess(model,image,groundtruth, inputdimensions):
-        keypoints = model.model.run(image)
-        visibilities = np.ones((17, 1))
-        return keypoints, visibilities, image, groundtruth
-class DensePose(OtherBenchmark):
-    def __init__(self, modelname, modelpath, inputdimensions, outputShape, modeledges, modelparse, datasetedges,
-                 datasetparse, deviationsigmas):
-        super().__init__(modelname, modelpath, inputdimensions, outputShape, modeledges, modelparse, datasetedges,
-                         datasetparse, deviationsigmas)
-        self.model = denseposeBench()
     def preprocess(model,image,groundtruth, inputdimensions):
         keypoints = model.model.run(image)
         visibilities = np.ones((17, 1))

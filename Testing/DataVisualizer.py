@@ -8,7 +8,9 @@ class DataVisualizer:
         self.modelresults = np.empty((0, 10))
         self.subjects = subjects
         self.models = modelnames
-        self.dataset = 'LSP'
+        #self.dataset = 'LSP'
+        self.dataset = 'MotionCapture'
+        self.suffix = ''
         if self.dataset == 'LSP':
             self.subjects = ['']
 
@@ -18,7 +20,7 @@ class DataVisualizer:
         maps = np.empty((0, 1))
         for modelname in self.models:
             for subject in self.subjects:
-                df = pd.read_csv(f'/home/andreas/PycharmProjects/pythonProject2/Result/AP_{modelname}_{self.dataset}{subject}.csv')
+                df = pd.read_csv(f'/home/andreas/PycharmProjects/pythonProject2/Result/Accuracy/AP_{modelname}_{self.dataset}{subject}{self.suffix}.csv')
                 # get last row as numpy array :
                 lastrow = df.iloc[-1].to_numpy()
                 # mean of lastrow :

@@ -86,14 +86,14 @@ class Benchmark:
 
 
 class HWMonitor():
-    def __init__(self, modelname):
+    def __init__(self, modelname,timeOut=1000,minFrames=100):
         self.cpuusage = []
         self.ramusage = []
         self.frameTimes = []
         self.modelname = modelname
         self.maxMemory = 16
-        self.minFrames = 100
-        self.timeout = 1000
+        self.minFrames = minFrames
+        self.timeout = timeOut
 
     def run(self):
         # Ram usage in GB

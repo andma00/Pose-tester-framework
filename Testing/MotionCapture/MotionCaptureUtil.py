@@ -7,28 +7,21 @@ import numpy as np
 
 
 class MotionCaptureTool:
-    def __init__(self, subjects, offsetData, offsetVideo, frameStep):
-        self.subjects = subjects
+    def __init__(self, offsetData, offsetVideo, frameStep):
         self.offsetData = offsetData
         self.offsetVideo = offsetVideo
         self.frameStep = frameStep
-        self.index = 0
-        self.iterateSubjects()
 
-    def iterateSubjects(self):
-        print(f'Loading subject {self.subjects[self.index]}')
-        self.VIDEO_PATH = f'/home/andreas/PycharmProjects/pythonProject2/Testing/MotionCapture/Data/Intense/{self.subjects[self.index]}/video.mp4'
-        self.DATA_PATH = f'/home/andreas/PycharmProjects/pythonProject2/Testing/MotionCapture/Data/Intense/{self.subjects[self.index]}/keypoints.npy'
+    def load_video(self, subject):
+        print(f'Loading subject {subject}')
+        self.VIDEO_PATH = f'/home/andreas/PycharmProjects/pythonProject2/Testing/MotionCapture/Data/Intense/{subject}/video.mp4'
+        self.DATA_PATH = f'/home/andreas/PycharmProjects/pythonProject2/Testing/MotionCapture/Data/Intense/{subject}/keypoints.npy'
         self.video = cv2.VideoCapture(self.VIDEO_PATH)
         self.data = np.load(self.DATA_PATH)
         self.currentFrame = 0 + self.offsetVideo
         self.currentData = 0 + self.offsetData
         self.maxFrames = len(self.data)
-        self.indices = range(0, self.maxFrames-self.frameStep ,self.frameStep)
-        self.index += 1
-        #yield subject
-
-
+        self.indices = range(0, self.maxFrames - self.frameStep, self.frameStep)
 
     def getFrame(self, i):
         self.currentFrame = i + self.offsetVideo
@@ -39,3 +32,12 @@ class MotionCaptureTool:
     def getKeypoints(self, i):
         self.currentData = i
         return self.data[self.currentData]
+
+    def stop(self):
+        self.video.release()
+        cv2.destroyAllWindows()
+
+    def displayImage(self, image):
+        cv2.imshow(f"frame {self.currentFrame}", image)
+        if cv2.waitKey(1) & 0xFF == ord('q'):
+            return False

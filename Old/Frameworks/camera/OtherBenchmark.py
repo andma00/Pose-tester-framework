@@ -118,7 +118,9 @@ class OtherBenchmark:
     def getAveragePrecision(self):
         return np.average(self.current_oks, axis=0)
 
-    def infer_image(self, image, groundtruth, keypoints, draw):
+    def infer_image(self, img, groundtruth, keypoints, draw):
+
+        image = img.copy()
 
         image = np.squeeze(image)
         image = image / 255.0
@@ -155,7 +157,8 @@ class OtherBenchmark:
             self.drawKeypoints(groundtruth,image, normalized_keypoints)
             cv2.imshow(f"Model:{self.modelname} ", image)
             if cv2.waitKey(0) & 0xFF == ord('q'):
-                return
+                return False
+        #cv2.destroyAllWindows()
 
     def infer_video(self, video):
         cap = cv2.VideoCapture(video)

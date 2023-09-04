@@ -9,6 +9,7 @@ class ImageJitter:
 
     def __init__(self, intensity,test):
         self.intensity = intensity
+        print(f'Intensity: {self.intensity}')
         self.var = 20
         match test:
             case 'gaussian_noise':
@@ -28,7 +29,7 @@ class ImageJitter:
             case 'less_contrast':
                 self.test = self.less_contrast
     def run(self,image):
-        self.image = image
+        self.image = image.copy()
         return self.test()
     def add_gaussian_noise(self):
         row, col, ch = self.image.shape
@@ -45,7 +46,7 @@ class ImageJitter:
         return cv2.GaussianBlur(self.image, (0,0),sigma,sigma)
 
     def change_resolution(self):
-        scale_factor = 1 / (self.intensity*2)
+        scale_factor = 1 / self.intensity
         # Downsample
         small = cv2.resize(self.image, (0, 0), fx=scale_factor, fy=scale_factor)
         print(f'downsampled from {self.image.shape} to {small.shape}')
@@ -53,7 +54,7 @@ class ImageJitter:
         return cv2.resize(small, (self.image.shape[1], self.image.shape[0]))
 
     def change_resolution_no_upsample(self):
-        scale_factor = 1 / (self.intensity*2)
+        scale_factor = 1 / self.intensity
         # Downsample
         small = cv2.resize(self.image, (0, 0), fx=scale_factor, fy=scale_factor)
         print(f'downsampled from {self.image.shape} to {small.shape}')
@@ -83,7 +84,7 @@ class ImageJitter:
         return self.adjust_brightness(1 / self.intensity)
 
     def more_contrast(self):
-        return self.adjust_contrast(self.intensity)
+        return self.adjust_contrast(1+(self.intensity/10))
 
     def less_contrast(self):
         return self.adjust_contrast(1 / self.intensity)
