@@ -19,14 +19,17 @@ import random
 # frame_indices = [10]
 
 class Setup:
-    def __init__(self,dataset):
+    def __init__(self,dataset,sample_amount=250,framestep=2,has_subjects=False):
         self.models = []
         self.dataset = dataset
+        self.sample_amount = sample_amount
+        self.framestep = framestep
 
         self.DATASET_POINTS = None
         self.DATASET_EDGES = None
         self.DATASET_DEVIATION = None
         self.indices = []
+        self.has_subjects = has_subjects
 
         self.SUBJECTS = [
             'AMa',
@@ -41,8 +44,9 @@ class Setup:
             self.DATASET_POINTS = Constants.LSP
             self.DATASET_EDGES = Constants.LSP_EDGES
             self.DATASET_DEVIATION = Constants.LSP_DEVIATION
+            self.indices = random.sample(range(0, 999), sample_amount)
 
-        elif self.dataset == 'MOCAP':
+        elif self.dataset == 'MOCAP' or self.dataset == 'INTENSE':
             #
             #ALT_DATA_PATH = f'/home/andreas/PycharmProjects/pythonProject2/Testing/MotionCapture/Data/Intense/{SUBJECT}/keypoints_kw.npy'
 
@@ -51,8 +55,9 @@ class Setup:
             self.DATASET_DEVIATION = Constants.MOCAP_DEVIATION
 
             #default = 2, robustness = 5, slow models = 10
-            self.MotionCapture = MotionCaptureTool(0,0,2)
+            self.MotionCapture = MotionCaptureTool(0,0,self.framestep,self.dataset)
             self.MotionCapture.load_video('AMa')
+            self.indices = range(0,self.MotionCapture.maxFrames-1, framestep)
 
     def preprocess_dataset(self,i):
         if self.dataset == 'LSP':
@@ -63,7 +68,7 @@ class Setup:
             image = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
 
             return image, groundtruth
-        elif self.dataset == 'MOCAP':
+        elif self.dataset == 'MOCAP' or self.dataset == 'INTENSE':
             image = self.MotionCapture.getFrame(i)
             groundtruth = self.MotionCapture.getKeypoints(i)
             groundtruth = groundtruth.astype(np.float32)
@@ -105,8 +110,8 @@ class Setup:
                                                 Constants.OPENPOSE, self.DATASET_EDGES, self.DATASET_POINTS,
                                                 self.DATASET_DEVIATION)
         self.models = [
-            #movenet,
-            #blazepose,
+            movenet,
+            blazepose,
             mediapipe,
             openpose,
             yolo,

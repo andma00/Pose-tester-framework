@@ -85,15 +85,6 @@ class OtherBenchmark:
         return outputs
 
     def reorder(self,dataset,modelset):
-        """
-        Remove keypoints from lsp_pose not present in MOVENET and reorder them to match MOVENET's order.
-
-        Args:
-        - lsp_pose: list of keypoints in the order defined by LSP.
-
-        Returns:
-        - A new list of keypoints reordered to match MOVENET's order.
-        """
 
         # Indices of keypoints in LSP that are also present in MOVENET
         valid_indices = [i for i, kp in enumerate(dataset) if kp in modelset]
@@ -202,18 +193,6 @@ class OtherBenchmark:
 
     # Percentage of Correct Keypoints (PCKh)
     def calculate_pckh(self,gt_keypoints, predicted_keypoints, threshold, image_size):
-        """
-        Calculate the Percentage of Correct Keypoints (PCKh) metric.
-
-        Args:
-            gt_keypoints (numpy.ndarray): Ground truth keypoints, shape (num_keypoints, 2).
-            predicted_keypoints (numpy.ndarray): Predicted keypoints, shape (num_keypoints, 2).
-            threshold (float): Threshold distance for correctness evaluation.
-            image_size (tuple): Tuple containing the height and width of the image.
-
-        Returns:
-            float: PCKh score.
-        """
         assert gt_keypoints.shape == predicted_keypoints.shape, "Keypoints arrays must have the same shape"
         assert len(image_size) == 2, "Image size should be a tuple containing height and width"
 

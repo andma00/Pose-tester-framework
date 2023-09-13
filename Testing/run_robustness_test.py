@@ -24,25 +24,17 @@ TESTS = [
     'occlussion'
 ]
 DATASETS = [
-    'MOCAP',
+    #'MOCAP',
+    'INTENSE',
     'LSP'
 ]
 for dataset in DATASETS:
 
-    setup = Setup(dataset)
+    setup = Setup(dataset,50,5)
     setup.setup_models()
 
-    indices = []
     if setup.dataset == 'LSP':
-        sample_amount = 50
-        indices = random.sample(range(0, 999), sample_amount)
-        # remove downsample test :
         TESTS.remove('downsample')
-
-    elif setup.dataset == 'MOCAP':
-        framestep = 5
-        indices = range(0,setup.MotionCapture.maxFrames-1, framestep)
-
 
     for IntensityLabel, Intensity in INTENSITIES.items():
         columns = []
@@ -51,7 +43,7 @@ for dataset in DATASETS:
             robustnessBenchmark = ImageJitter(Intensity, test)
             for model in setup.models:
                 model.reset_map()
-                for i in indices:
+                for i in setup.indices:
                     print(f'I : {i} S : {0} M : {model.modelname} T : {test} I : {IntensityLabel}')
                     image, groundtruth = setup.preprocess_dataset(i)
                     if not test == 'baseline':
@@ -61,7 +53,7 @@ for dataset in DATASETS:
                     cv2.imshow('Image', image)
                     cv2.waitKey()
                     model.infer_image(image, groundtruth, keypoints, False)
-                #model.drawGraphs(f'{setup.dataset}_robustness_{test}_{IntensityLabel}')
+                model.drawGraphs(f'{setup.dataset}_robustness_{test}_{IntensityLabel}')
                 columns.append(model.getMeanAveragePrecision())
             rows.append(columns)
             columns = []
@@ -71,7 +63,7 @@ for dataset in DATASETS:
         df = pd.DataFrame(rows, columns=[model.modelname for model in setup.models], index=TESTS)
         df.to_csv(f'{setup.dataset}_{IntensityLabel}_robustness.csv')
 
-    if setup.dataset == 'MOCAP':
+    if setup.dataset == 'MOCAP' or setup.dataset == 'INTENSE':
         setup.MotionCapture.stop()
 
 #os.system("sudo systemctl suspend")

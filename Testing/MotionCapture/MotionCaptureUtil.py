@@ -7,15 +7,20 @@ import numpy as np
 
 
 class MotionCaptureTool:
-    def __init__(self, offsetData, offsetVideo, frameStep):
+    def __init__(self, offsetData, offsetVideo, frameStep,dataset):
         self.offsetData = offsetData
         self.offsetVideo = offsetVideo
         self.frameStep = frameStep
+        self.dataset = dataset
 
     def load_video(self, subject):
         print(f'Loading subject {subject}')
-        self.VIDEO_PATH = f'/home/andreas/PycharmProjects/pythonProject2/Testing/MotionCapture/Data/Intense/{subject}/video.mp4'
-        self.DATA_PATH = f'/home/andreas/PycharmProjects/pythonProject2/Testing/MotionCapture/Data/Intense/{subject}/keypoints.npy'
+        if self.dataset == 'MOCAP':
+            self.VIDEO_PATH = f'/home/andreas/PycharmProjects/pythonProject2/Testing/MotionCapture/Data/{subject}/video.mp4'
+            self.DATA_PATH = f'/home/andreas/PycharmProjects/pythonProject2/Testing/MotionCapture/Data/{subject}/keypoints.npy'
+        elif self.dataset == 'INTENSE':
+            self.VIDEO_PATH = f'/home/andreas/PycharmProjects/pythonProject2/Testing/MotionCapture/Data/Intense/{subject}/video.mp4'
+            self.DATA_PATH = f'/home/andreas/PycharmProjects/pythonProject2/Testing/MotionCapture/Data/Intense/{subject}/keypoints.npy'
         self.video = cv2.VideoCapture(self.VIDEO_PATH)
         self.data = np.load(self.DATA_PATH)
         self.currentFrame = 0 + self.offsetVideo
