@@ -2,16 +2,31 @@ import math
 
 import cv2
 import numpy as np
-
+path = '/home/andreas/PycharmProjects/pythonProject2/Testing/OverlayImages'
+overlay_images = [
+    f'{path}/Table.png',
+    f'{path}/Plant.png',
+    f'{path}/Lamp.png'
+]
+from PIL import Image
 
 class ImageJitter:
 
 
     def __init__(self, intensity,test):
         self.intensity = intensity
+        self.overlays = []
+        for overlay in overlay_images:
+            #image = cv2.imread(overlay, cv2.IMREAD_UNCHANGED)
+            #image = cv2.cvtColor(image, cv2.COLOR_RGBA2BGRA)
+            #image = Image.fromarray(image,)
+            image = Image.open(overlay)
+            self.overlays.append(image)
         print(f'Intensity: {self.intensity}')
         self.var = 20
         match test:
+            case 'baseline':
+                self.test = lambda: self.image
             case 'gaussian_noise':
                 self.test = self.add_gaussian_noise
             case 'blur':
@@ -28,6 +43,8 @@ class ImageJitter:
                 self.test = self.more_contrast
             case 'less_contrast':
                 self.test = self.less_contrast
+            case 'occlussion':
+                self.test = self.add_occlussion
     def run(self,image):
         self.image = image.copy()
         return self.test()
@@ -96,5 +113,17 @@ class ImageJitter:
         cv2.imshow(window_name, image)
         cv2.waitKey(0)
         cv2.destroyAllWindows()
+    def add_occlussion(self):
+        # Ensure that the input image has an alpha channel (transparency)
+        input_image = Image.fromarray(cv2.cvtColor(self.image, cv2.COLOR_BGR2RGB))
+        for index in range(0,math.floor(self.intensity)):
+            overlay_image = self.overlays[index]
+            if overlay_image.mode != 'RGBA':
+                overlay_image = overlay_image.convert('RGBA')
+            input_image.paste(overlay_image, (0, 0), overlay_image)
+        input_image = np.asarray(input_image)
+        input_image = cv2.cvtColor(input_image, cv2.COLOR_RGB2BGR)
+        return input_image
+
 
 

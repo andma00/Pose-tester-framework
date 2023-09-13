@@ -105,13 +105,13 @@ class Setup:
                                                 Constants.OPENPOSE, self.DATASET_EDGES, self.DATASET_POINTS,
                                                 self.DATASET_DEVIATION)
         self.models = [
-            movenet,
-            blazepose,
+            #movenet,
+            #blazepose,
             mediapipe,
             openpose,
             yolo,
-            #detectron,
-            #lwopenpose
+            detectron,
+            lwopenpose
         ]
 
 

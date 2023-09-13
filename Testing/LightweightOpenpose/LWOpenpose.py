@@ -18,7 +18,7 @@ CHECKPOINT_PATH = '/home/andreas/PycharmProjects/pythonProject2/Testing/Lightwei
 # mean = 128, scale = 1/256,
 # use opencv to convert to bgr
 class LWOpenpose:
-    def __init__(self):
+    def __init__(self, postprocess=True):
         self.height_size = 256
         self.cpu = True
         self.smooth = True
@@ -29,8 +29,9 @@ class LWOpenpose:
         self.stride = 8
         self.upsample_ratio = 4
         self.num_keypoints = Pose.num_kpts
-        self.delay = 1
+        self.delay = 0
         self.hwmonitor = HWMonitor('LWOpenpose')
+        self.postprocess = postprocess
 
     def normalizeImage(self, img):
         img = img.astype(np.float32)
@@ -51,7 +52,10 @@ class LWOpenpose:
                                                 self.cpu)
         total_keypoints_num = 0
         all_keypoints_by_type = []
-        return self.iterate(img, heatmaps, pafs, scale, pad, all_keypoints_by_type, width, height, total_keypoints_num)
+        if self.postprocess:
+            return self.iterate(img, heatmaps, pafs, scale, pad, all_keypoints_by_type, width, height, total_keypoints_num)
+        else:
+            return np.zeros((19, 2))
 
     def run_video(self, video):
 
@@ -66,7 +70,7 @@ class LWOpenpose:
             all_keypoints_by_type = []
             heatmaps, pafs, scale, pad = infer_fast(self.net, img, self.height_size, self.stride, self.upsample_ratio,
                                                     self.cpu)
-            self.iterate(img, heatmaps, pafs, scale, pad, all_keypoints_by_type, width, height, total_keypoints_num)
+            #self.iterate(img, heatmaps, pafs, scale, pad, all_keypoints_by_type, width, height, total_keypoints_num)
 
             endTime = time.time()
             self.hwmonitor.frameTimes.append(endTime - startTime)
@@ -76,9 +80,6 @@ class LWOpenpose:
 
             self.hwmonitor.run()
             #cv2.imshow('Lightweight Human Pose Estimation Python Demo', img)
-            key = cv2.waitKey(self.delay)
-            if key == ord('q'):  # esc
-                break
             currentframe += 1
             print(f'Frame {currentframe} : {endTime - startTime}')
         image_provider.cap.release()

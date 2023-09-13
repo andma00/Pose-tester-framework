@@ -42,6 +42,10 @@ class OtherBenchmark:
 
         print(f'Dataset Order for {self.modelname}: {self.DATASET_ORDER}')
         print(f'Model Order for {self.modelname}: {self.MODEL_ORDER}')
+
+    def reset_map(self):
+        self.current_oks = np.empty((0, self.iouthresholds.shape[0]))
+        self.ap = np.empty((0, self.iouthresholds.shape[0]))
     def get_preds(self, image):
 
         # cast to float32
@@ -50,6 +54,8 @@ class OtherBenchmark:
         # Setup input and output
         input_details = self.interpreter.get_input_details()
         output_details = self.interpreter.get_output_details()
+        #print(f"input_details: {input_details}")
+        #print(f"output_details: {output_details}")
 
         # Make predictions
         self.interpreter.set_tensor(input_details[0]['index'], np.array(image))
@@ -98,6 +104,8 @@ class OtherBenchmark:
             reordered_indices.append(modelset.index(dataset[i]))
 
         return reordered_indices
+
+    #def precision_recall(self, groundtruth, predictions, threshold, image_size):
 
     def predict(self, image):
         predictions = self.get_preds(image)
@@ -155,6 +163,11 @@ class OtherBenchmark:
         if draw:
             normalized_keypoints = self.ToImageSpace(width, height, keypoints)
             self.drawKeypoints(groundtruth,image, normalized_keypoints)
+            # show current accuracy :
+            # text bottom right corner :
+            #cv2.putText(image, f"mAP: {self.getMeanAveragePrecision() * 100:.2f}", (width - 100, height - 10),
+             #           cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 255, 0), 1)
+
             cv2.imshow(f"Model:{self.modelname} ", image)
             if cv2.waitKey(0) & 0xFF == ord('q'):
                 return False
@@ -294,12 +307,16 @@ class OtherBenchmark:
         # draw points :
         for model_edge in self.VALID_MODEL_EDGES:
             # Draw groundtruth keypoints connections in blue
+            jointOrigin = tuple(predict_annotation[model_edge[0]])
             cv2.line(image,
                      predict_annotation[model_edge[0]],
                      predict_annotation[model_edge[1]],
                      (0, 255, 0),
                      thickness=1)
-        #         cv2.putText(image, str(model_edge[0]), jointOrigin, cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 255, 0), 1)
+            # joint name :
+            name = self.PARSE_MODEL[model_edge[0]]
+            cv2.putText(image, str(name), jointOrigin, cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 255, 0), 1)
+            #cv2.putText(image, str(model_edge[0]), jointOrigin, cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 255, 0), 1)
         #         cv2.putText(image, str(model_edge[1]), jointTarget, cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 255, 0), 1)
 
     @abstractmethod

@@ -7,7 +7,7 @@ import time
 
 from Testing.Stopwatch import Stopwatch
 
-MODEL_PATH = '/home/andreas/PycharmProjects/pythonProject2/Testing/Mediapipe/pose_landmarker_lite.task'
+MODEL_PATH = '/home/andreas/PycharmProjects/pythonProject2/Testing/Mediapipe/pose_landmarker_full.task'
 import numpy as np
 from matplotlib import pyplot as plt
 
@@ -43,7 +43,7 @@ class Mediapipe:
 
         # landmarks = pose_result.pose_landmarks
         if len(pose_result.pose_landmarks) == 0:
-            print("No landmarks found")
+            #print("No landmarks found")
             return np.zeros((33, 2))
 
         landmarks = self.normalizedLandmarksToArray(pose_result.pose_landmarks[0], image)
@@ -102,7 +102,7 @@ class Mediapipe:
         # landmarks = pose_result.pose_landmarks
         if len(pose_result.pose_landmarks) == 0:
             print("No landmarks found")
-            return np.ones((33, 2))
+            return np.zeros((33, 2))
 
         return self.normalizedLandmarksToArray(pose_result.pose_landmarks[0], frame)[:, :2]
 

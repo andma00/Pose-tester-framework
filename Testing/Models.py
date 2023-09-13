@@ -9,6 +9,9 @@ from Testing.LightweightOpenpose.LWOpenpose import LWOpenpose
 from Testing.Mediapipe.Mediapipe import Mediapipe
 from Testing.YOLO.YOLO import YOLObench
 from Testing.detectronPose.DetectronPose import DetectronPose
+from Testing.lightweightHumanPoseEstimationPytorch.modules.keypoints import group_keypoints, extract_keypoints
+from Testing.lightweightHumanPoseEstimationPytorch.modules.pose import Pose
+
 
 def bounding_box(image, keypoints):
     """
@@ -151,7 +154,7 @@ class Openpose(OtherBenchmark):
 
         centers = {}
         keypoints_xy = np.zeros((19, 2))
-        visibilities = np.zeros((19, 1))
+        visibilities = np.ones((19, 1))
         if len(humans) == 0:
             return keypoints_xy, visibilities, padded_image, groundtruth
         for human in humans:
@@ -234,3 +237,53 @@ def posenet(heatmaps, offsets, image, output_stride):
     return pose_kps, visible_kps
 
 
+class LightweightOpenPoseAlter(OtherBenchmark):
+    def __init__(self, modelname, modelpath, inputdimensions, outputShape, modeledges, modelparse, datasetedges,
+                 datasetparse, deviationsigmas):
+        super().__init__(modelname, modelpath, inputdimensions, outputShape, modeledges, modelparse, datasetedges,
+                         datasetparse, deviationsigmas)
+        self.num_keypoints = 18
+        self.stride = 8
+        self.upsample_ratio = 4
+        #self.total_keypoints_num = 0
+        #self.all_keypoints_by_type = []
+    def preprocess(model,image,groundtruth, inputdimensions):
+        total_keypoints_num = 0
+        all_keypoints_by_type = []
+        groundtruth = resize_image_and_keypoints(image,groundtruth,inputdimensions)
+        padded_image = Preprocessing.openpose(image)
+        #padded_image = cv2.cvtColor(padded_image, cv2.COLOR_BGR2RGB)
+        preds = model.get_preds(padded_image)
+        heatmaps = preds[0, :, :, :19].numpy()
+        pafs = preds[0, :, :, 19:].numpy()
+        #pafs = np.transpose(pafs, (1,2,0))
+        width, height = image.shape[1], image.shape[0]
+
+        for kpt_idx in range(model.num_keypoints):  # 19th for bg
+            total_keypoints_num += extract_keypoints(heatmaps[:, :, kpt_idx], all_keypoints_by_type,
+                                                     total_keypoints_num)
+
+        pose_entries, all_keypoints = group_keypoints(all_keypoints_by_type, pafs)
+        for kpt_id in range(all_keypoints.shape[0]):
+            all_keypoints[kpt_id, 0] = (all_keypoints[kpt_id, 0] * model.stride / model.upsample_ratio)
+            all_keypoints[kpt_id, 1] = (all_keypoints[kpt_id, 1] * model.stride / model.upsample_ratio)
+
+        current_poses = []
+        for n in range(len(pose_entries)):
+            if len(pose_entries[n]) == 0:
+                continue
+            pose_keypoints = np.ones((model.num_keypoints, 2), dtype=np.float32) * -1
+            for kpt_id in range(model.num_keypoints):
+                if pose_entries[n][kpt_id] != -1.0:  # keypoint was found
+                    pose_keypoints[kpt_id, 0] = all_keypoints[int(pose_entries[n][kpt_id]), 0] / width
+                    pose_keypoints[kpt_id, 1] = all_keypoints[int(pose_entries[n][kpt_id]), 1] / height
+            pose = Pose(pose_keypoints, pose_entries[n][18])
+            current_poses.append(pose)
+
+        # keypoints = extractKeypointsFromPoses(current_poses)
+        keypoints = np.zeros((19, 2))
+        if len(current_poses) > 0:
+            keypoints = current_poses[0].keypoints
+        visibilities = np.ones((17, 1))
+        return keypoints, visibilities, padded_image, groundtruth
+    # line integral to get the score of the connection :

@@ -16,26 +16,26 @@ SUBJECTS = [
 INTENSITIES = {
     "low": 1.5,
     # "medium" : 1.75,
-    "high": 2
+    "high": 3
 }
 # TODO run baseline with framestep 10
 TESTS = [
-    # 'baseline'
-    'gaussian_noise',
-    'blur',
-    # lsp already low res
-    'downsample',
-    # 'downsample_no_upsample'.
-    'brighter',
-    'darker',
-    'more_contrast',
-    'less_contrast',
+     'baseline',
+    #'gaussian_noise',
+    #'blur',
+    ## lsp already low res
+    #'downsample',
+    ## 'downsample_no_upsample'.
+    #'brighter',
+    #'darker',
+    #'more_contrast',
+    #'less_contrast',
 ]
 
 
 def get_resolution(video_path):
     intensity = 2
-    scale_factor = 1 / (intensity * 2)
+    scale_factor = 1 / (intensity * 3)
     cap = cv2.VideoCapture(video_path)
     width = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH) * scale_factor)
     height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT) * scale_factor)
@@ -78,8 +78,11 @@ if __name__ == '__main__':
             path)
         print(f'Total Frames Intense: {TotalFramesIntense}')
         print(f'resolution: {get_resolution(path)}')
-
-    image = cv2.imread('/home/andreas/PycharmProjects/pythonProject2/Old/Frameworks/footage/test_image3.jpg')
+    cap = cv2.VideoCapture(f'/home/andreas/PycharmProjects/pythonProject2/Testing/MotionCapture/Data/Intense/AMa/video.mp4')
+    # only get first frame :
+    ret, image = cap.read()
+    cap.release()
+    #image = cv2.imread('/home/andreas/PycharmProjects/pythonProject2/Old/Frameworks/footage/test_image3.jpg')
     for IntensityLabel, Intensity in INTENSITIES.items():
         for test in TESTS:
             robustnessBenchmark = ImageJitter(Intensity, test)

@@ -12,7 +12,7 @@ net = tf2cv_get_model("lwopenpose2d_mobilenet_cmupan_coco", pretrained=True, dat
 #print(y_net.shape)
 
 model = net
-net.predict(tf.random.normal((1, 320, 176, 3)))
+net.predict(tf.random.normal((1, 368, 432, 3)))
 print(net.decoder)
 
 # Convert the model to TensorFlow Lite format
