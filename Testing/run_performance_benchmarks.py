@@ -31,10 +31,6 @@ blazepose = Models.BlazePose('BlazePose',
 for SUBJECT in setup.SUBJECTS:
     VIDEO_PATH = f'/home/andreas/PycharmProjects/pythonProject2/Testing/MotionCapture/Data/Intense/{SUBJECT}/video.mp4'
 
-    lwopenpose = LWOpenpose()
-    lwopenpose.run_video(VIDEO_PATH)
-    lwopenpose.hwmonitor.evaluate(f'{SUBJECT}_Intense')
-
     movenet.infer_video(VIDEO_PATH)
     movenet.hwmonitor.evaluate(f'{SUBJECT}_Intense')
 
@@ -52,7 +48,6 @@ for SUBJECT in setup.SUBJECTS:
     yolo.run_video(VIDEO_PATH)
     yolo.hwmonitor.evaluate(f'{SUBJECT}_Intense')
     #
-
     # switch to 'video' for video inference
     mediapipeBench = Mediapipe('video')
     mediapipeBench.run_video(VIDEO_PATH)

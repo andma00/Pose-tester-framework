@@ -24,7 +24,6 @@ TESTS = [
     'occlussion'
 ]
 DATASETS = [
-    #'MOCAP',
     'INTENSE',
     'LSP'
 ]

@@ -106,9 +106,6 @@ class Setup:
         detectron = Models.Detectron('Detectron', '', [640, 320], [1, 17, 2], Constants.COCO_EDGES, Constants.COCO,
                                      self.DATASET_EDGES,
                                      self.DATASET_POINTS, self.DATASET_DEVIATION)
-        lwopenpose = Models.LightweightOpenPose('Lightweight OpenPose', '', [256, 256], [17, 2], Constants.OPENPOSE_EDGES,
-                                                Constants.OPENPOSE, self.DATASET_EDGES, self.DATASET_POINTS,
-                                                self.DATASET_DEVIATION)
         self.models = [
             movenet,
             blazepose,
@@ -116,7 +113,6 @@ class Setup:
             openpose,
             yolo,
             detectron,
-            lwopenpose
         ]
 
 
