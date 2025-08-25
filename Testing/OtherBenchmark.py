@@ -7,7 +7,7 @@ import tensorflow as tf
 import cv2
 from matplotlib import pyplot as plt
 
-from Old.Frameworks.camera.Benchmark import HWMonitor
+from Benchmark import HWMonitor
 from Testing.Stopwatch import Stopwatch
 
 

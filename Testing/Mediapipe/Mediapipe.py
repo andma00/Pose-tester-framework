@@ -2,7 +2,7 @@ import cv2
 import mediapipe as mp
 from mediapipe.tasks import python
 from mediapipe.tasks.python import vision
-from Old.Frameworks.camera.Benchmark import HWMonitor
+from Testing.Benchmark import HWMonitor
 import time
 
 from Testing.Stopwatch import Stopwatch

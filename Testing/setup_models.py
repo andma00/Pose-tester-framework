@@ -1,7 +1,7 @@
 import numpy as np
 import cv2
 
-from Old.Frameworks.camera import Constants
+import Constants
 import Testing.Models as Models
 from Testing.MotionCapture.MotionCaptureUtil import MotionCaptureTool
 
@@ -47,8 +47,6 @@ class Setup:
             self.indices = random.sample(range(0, 999), sample_amount)
 
         elif self.dataset == 'MOCAP' or self.dataset == 'INTENSE':
-            #
-            #ALT_DATA_PATH = f'/home/andreas/PycharmProjects/pythonProject2/Testing/MotionCapture/Data/Intense/{SUBJECT}/keypoints_kw.npy'
 
             self.DATASET_POINTS = Constants.MOCAP
             self.DATASET_EDGES = Constants.MOCAP_EDGES
@@ -80,18 +78,18 @@ class Setup:
 
     def setup_models(self):
         openpose = Models.Openpose('OpenPose',
-                                  '/home/andreas/PycharmProjects/pythonProject2/Testing/models/openpose_ildoonet.tflite',
+                                  'models/openpose_ildoonet.tflite',
                                    [368, 432], [1, 46, 54, 57], Constants.OPENPOSE_EDGES, Constants.OPENPOSE,
                                    self.DATASET_EDGES,
                                    self.DATASET_POINTS, self.DATASET_DEVIATION)
 
         movenet = Models.MoveNet('MoveNet',
-                                 '/home/andreas/PycharmProjects/pythonProject2/Testing/models/lite-model_movenet_singlepose_lightning_3.tflite',
+                                 'models/lite-model_movenet_singlepose_lightning_3.tflite',
                                  [192, 192], [1, 1, 17, 3], Constants.MOVENET_EDGES, Constants.MOVENET,
                                  self.DATASET_EDGES,
                                  self.DATASET_POINTS, self.DATASET_DEVIATION)
         blazepose = Models.BlazePose('BlazePose',
-                                   '/home/andreas/PycharmProjects/pythonProject2/Testing/models/blazepose_model_lite_float32.tflite',
+                                   'models/blazepose_model_lite_float32.tflite',
                                      [256, 256], [1, 195], Constants.BLAZEPOSE_EDGES, Constants.BLAZEPOSE,
                                      self.DATASET_EDGES,
                                      self.DATASET_POINTS, self.DATASET_DEVIATION)
@@ -112,7 +110,7 @@ class Setup:
             mediapipe,
             openpose,
             yolo,
-            detectron,
+            detectron
         ]
 
 

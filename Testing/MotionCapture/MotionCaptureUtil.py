@@ -2,6 +2,8 @@
 # offset frames parameter/variable for video and data
 # ability to set frame step size (playback speed)
 # ability to display video + data
+import os
+
 import cv2
 import numpy as np
 
@@ -16,11 +18,11 @@ class MotionCaptureTool:
     def load_video(self, subject):
         print(f'Loading subject {subject}')
         if self.dataset == 'MOCAP':
-            self.VIDEO_PATH = f'/home/andreas/PycharmProjects/pythonProject2/Testing/MotionCapture/Data/{subject}/video.mp4'
-            self.DATA_PATH = f'/home/andreas/PycharmProjects/pythonProject2/Testing/MotionCapture/Data/{subject}/keypoints.npy'
+            self.VIDEO_PATH = os.path.join(os.getcwd(), f'MotionCapture/Data/{subject}/video.mp4')
+            self.DATA_PATH = os.path.join(os.getcwd(), f'MotionCapture/Data/{subject}/keypoints.npy')
         elif self.dataset == 'INTENSE':
-            self.VIDEO_PATH = f'/home/andreas/PycharmProjects/pythonProject2/Testing/MotionCapture/Data/Intense/{subject}/video.mp4'
-            self.DATA_PATH = f'/home/andreas/PycharmProjects/pythonProject2/Testing/MotionCapture/Data/Intense/{subject}/keypoints.npy'
+            self.VIDEO_PATH = os.path.join(os.getcwd(), f'MotionCapture/Data/Intense/{subject}/video.mp4')
+            self.DATA_PATH = os.path.join(os.getcwd(), f'MotionCapture/Data/Intense/{subject}/keypoints.npy')
         self.video = cv2.VideoCapture(self.VIDEO_PATH)
         self.data = np.load(self.DATA_PATH)
         self.currentFrame = 0 + self.offsetVideo

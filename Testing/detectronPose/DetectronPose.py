@@ -2,7 +2,7 @@ import time
 
 import torch, detectron2
 
-from Old.Frameworks.camera.Benchmark import HWMonitor
+from Testing.Benchmark import HWMonitor
 from Testing.Stopwatch import Stopwatch
 
 TORCH_VERSION = ".".join(torch.__version__.split(".")[:2])

@@ -1,7 +1,7 @@
 import numpy as np
 import cv2
 from ultralytics import YOLO
-from Old.Frameworks.camera.Benchmark import HWMonitor
+from Testing.Benchmark import HWMonitor
 import time
 
 from Testing.Stopwatch import Stopwatch
@@ -10,7 +10,7 @@ from Testing.Stopwatch import Stopwatch
 class YOLObench:
     def __init__(self):
 
-        self.model = YOLO('yolov8n-pose.pt')  # load an official model
+        self.model = YOLO('models/yolov8n-pose.pt')  # load an official model
         self.hwmonitor = HWMonitor('YOLOv8')
 
 

@@ -186,7 +186,8 @@ cython_debug/
 
 # Gradle
 .idea/**/gradle.xml
-.idea/**/libraries
+.idea/**/li
+braries
 
 # Gradle and Maven with auto-import
 # When using Gradle or Maven with auto-import, you should exclude module files,
@@ -249,3 +250,4 @@ Tensorflow-Openpose/
 /Testing/detectron2/
 /edgeai-yolov5/
 /Result/
+/Testing/MotionCapture/

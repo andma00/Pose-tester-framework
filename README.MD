@@ -54,7 +54,6 @@ Follow these steps to set up and run the project:
 ## Contributors
 
 - Ma, A
-- Waldow , K
 
 ## License
 
@@ -119,7 +118,6 @@ Befolgen Sie diese Schritte, um das Projekt einzurichten und auszuführen:
 ## Mitwirkende
 
 - Ma, A
-- Waldow , K
 
 ## Lizenz
 Dieses Projekt steht unter der [CC BY 4.0] Lizenz - Details finden Sie in der LICENSE.md Datei.

@@ -2,7 +2,7 @@ from time import sleep
 
 import cv2
 
-from Old.Frameworks.camera.Benchmark import HWMonitor
+from Benchmark import HWMonitor
 from Testing.RobustnessBenchmark import ImageJitter
 
 SUBJECTS = [
@@ -69,20 +69,19 @@ if __name__ == '__main__':
     for Subject in SUBJECTS:
         print(f'Motion Capture {Subject}')
         TotalFramesMotionCapture += get_frame_count(
-            f'/home/andreas/PycharmProjects/pythonProject2/Testing/MotionCapture/Data/{Subject}/video.mp4')
+            f'MotionCapture/Data/{Subject}/video.mp4')
         print(f'Total Frames Motion Capture: {TotalFramesMotionCapture}')
     for Subject in SUBJECTS:
-        path = f'/home/andreas/PycharmProjects/pythonProject2/Testing/MotionCapture/Data/Intense/{Subject}/video.mp4'
+        path = f'MotionCapture/Data/Intense/{Subject}/video.mp4'
         print(f'Intense {Subject}')
         TotalFramesIntense += get_frame_count(
             path)
         print(f'Total Frames Intense: {TotalFramesIntense}')
         print(f'resolution: {get_resolution(path)}')
-    cap = cv2.VideoCapture(f'/home/andreas/PycharmProjects/pythonProject2/Testing/MotionCapture/Data/Intense/AMa/video.mp4')
+    cap = cv2.VideoCapture("MotionCapture/Data/AMa/video.mp4")
     # only get first frame :
     ret, image = cap.read()
     cap.release()
-    #image = cv2.imread('/home/andreas/PycharmProjects/pythonProject2/Old/Frameworks/footage/test_image3.jpg')
     for IntensityLabel, Intensity in INTENSITIES.items():
         for test in TESTS:
             robustnessBenchmark = ImageJitter(Intensity, test)
@@ -95,4 +94,3 @@ if __name__ == '__main__':
 
 
     # cv2.destroyAllWindows()
-    # baseline_performance(60)

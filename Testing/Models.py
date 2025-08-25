@@ -2,10 +2,9 @@
 import numpy as np
 import cv2
 
-from Old.Frameworks.camera import Preprocessing
-from Old.Frameworks.camera.OtherBenchmark import OtherBenchmark
-from Old.Frameworks.camera import Openpose as op
-from Testing.LightweightOpenpose.LWOpenpose import LWOpenpose
+import Preprocessing
+from OtherBenchmark import OtherBenchmark
+import Openpose as op
 from Testing.Mediapipe.Mediapipe import Mediapipe
 from Testing.YOLO.YOLO import YOLObench
 from Testing.detectronPose.DetectronPose import DetectronPose
@@ -205,3 +204,4 @@ class MediaPipe(OtherBenchmark):
     def preprocess(model,image,groundtruth, inputdimensions):
         keypoints = model.model.run(image)
         visibilities = np.ones((33, 1))
+        return keypoints, visibilities, image, groundtruth

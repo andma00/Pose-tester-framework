@@ -49,8 +49,6 @@ for dataset in DATASETS:
                         image = robustnessBenchmark.run(image)
                     keypoints, visibilities, image, groundtruth = model.preprocess(image, groundtruth,
                                                                                    model.inputdimensions)
-                    cv2.imshow('Image', image)
-                    cv2.waitKey()
                     model.infer_image(image, groundtruth, keypoints, False)
                 model.drawGraphs(f'{setup.dataset}_robustness_{test}_{IntensityLabel}')
                 columns.append(model.getMeanAveragePrecision())
@@ -65,5 +63,4 @@ for dataset in DATASETS:
     if setup.dataset == 'MOCAP' or setup.dataset == 'INTENSE':
         setup.MotionCapture.stop()
 
-#os.system("sudo systemctl suspend")
 
